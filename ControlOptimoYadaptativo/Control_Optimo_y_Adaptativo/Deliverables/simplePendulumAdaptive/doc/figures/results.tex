@@ -1,0 +1,26 @@
+\begin{table}[H]
+\centering
+\resizebox{\linewidth}{!}{\begin{tabular}{lcc}
+\toprule
+ & LQR only (\texttt{simulation}) & LQR + $\mathcal L_1$ (\texttt{simulationL1})\\
+\midrule
+Pendulum falls ($|\theta|>1.5$\,rad) & $t=51.4$\,s & never \\
+$\max|\theta|$, $t>5$\,s & $0.047$\,rad (until 40\,s), then diverges & $0.010$\,rad \\
+$\max|x|$, $t>5$\,s & diverges & $0.048$\,m \\
+$\max|u|$, $t>5$\,s & -- & $14.2$\,N \\
+$\max|\tilde y|$, $t>1$\,s & -- & $0.15$\,N \\
+\bottomrule
+\end{tabular}}
+\caption{Summary of the OpenModelica simulations (80\,s, $l: 2\to4$\,m, same disturbance).}
+\end{table}
+
+\paragraph{Conclusions.}
+\begin{itemize}
+\item The $\mathcal L_1$ augmentation keeps the pendulum upright over the whole length range
+  $2$--$4$\,m. The fixed-gain LQR alone becomes unstable at about $3.3$\,m.
+\item The adaptive force $u$ cancels most of the matched disturbance inside the
+  bandwidth $\omega_c=40$\,rad/s (Fig.~\ref{fig:control}). It also compensates the unmatched
+  effect of the length change on $y=K\vect x$.
+\item $\tilde y$ stays small because the predictor is re-synchronized every $T=2$\,ms by the
+  piecewise-constant law.
+\end{itemize}

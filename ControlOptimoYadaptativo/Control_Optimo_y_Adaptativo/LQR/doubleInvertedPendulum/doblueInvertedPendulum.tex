@@ -1,0 +1,358 @@
+\section{Péndulo doble sobre un carro}
+
+El sistema considerado corresponde a un péndulo doble invertido montado
+sobre un carro móvil. El carro puede desplazarse horizontalmente mediante
+la aplicación de una fuerza $F$, mientras que los dos péndulos pueden girar
+alrededor de sus respectivos puntos de unión. Los parámetros proporcionados por el modelo son:
+
+\begin{itemize}
+    \item $M_c = 5~\mathrm{kg}$: masa del carro.
+    \item $m_1 = 1~\mathrm{kg}$: masa del primer péndulo.
+    \item $m_2 =2~\mathrm{kg}$: masa del segundo péndulo.
+    \item $l_1 = 0.9~\mathrm{m}$: longitud del primer péndulo.
+    \item $l_2 = 0.3~\mathrm{m}$: longitud del segundo péndulo.
+    \item $b = 1.2~\mathrm{N\,s/m}$: coeficiente de fricción viscosa del carro.
+    \item $g = 9.81~\mathrm{m/s^2}$: aceleración gravitatoria.
+\end{itemize}
+Adicionalmente, para probar la estabilidad del sistema, se agregó a la entrada una fuerza sinusoidal con ruido Gaussiano 
+\begin{equation}
+\begin{aligned}
+   F(t)
+=&
+A\sin\left(2\pi ft\right)
++\eta(t)\\
+\eta(t)&\sim\mathcal{N}\left(0,\sigma^2\right)
+\end{aligned}.
+\end{equation}
+Donde:
+\begin{itemize}
+    \item $A = 5\,\text{N}$: amplitud de la perturbación sinusoidal.
+    \item $f = 0.5\,\text{Hz}$: frecuencia de la perturbación sinusoidal.
+    \item $\sigma = 5\,\text{N}$: desviación estándar del ruido gaussiano.
+\end{itemize}
+Finalmente, las condiciones iniciales del sistema son: $[0.1, 0, 0.1, 0, -0.1, 0]$.
+\subsection{Ecuaciones de movimiento}
+El modelo Modelica proporcionado describe la dinámica del sistema mediante
+tres ecuaciones diferenciales no lineales acopladas. La primera ecuación
+describe el movimiento horizontal del carro:
+\begin{align}
+&(M_c+m_1+m_2)\ddot{x}_c
++l_1(m_1+m_2)\cos(\theta_1)\ddot{\theta}_1
++l_2m_2\cos(\theta_2)\ddot{\theta}_2
+\nonumber\\
+&\qquad
+-l_1(m_1+m_2)\sin(\theta_1)\dot{\theta}_1^2
+-l_2m_2\sin(\theta_2)\dot{\theta}_2^2
+=
+F-b\dot{x}_c.
+\label{eq:double_cart}
+\end{align}
+La segunda ecuación representa la dinámica rotacional del primer péndulo:
+\begin{align}
+&l_1(m_1+m_2)\cos(\theta_1)\ddot{x}_c
++l_1^2(m_1+m_2)\ddot{\theta}_1
++l_1l_2m_2
+\cos(\theta_1-\theta_2)\ddot{\theta}_2
+\nonumber\\
+&\qquad
++l_1l_2m_2\sin(\theta_1-\theta_2)\dot{\theta}_2^2
+-l_1(m_1+m_2)g\sin(\theta_1)
+=0.
+\label{eq:double_theta1}
+\end{align}
+Finalmente, la tercera ecuación describe la dinámica del segundo péndulo:
+\begin{align}
+&l_2m_2\cos(\theta_2)\ddot{x}_c
++l_1l_2m_2
+\cos(\theta_1-\theta_2)\ddot{\theta}_1
++l_2^2m_2\ddot{\theta}_2
+\nonumber\\
+&\qquad
+-l_1l_2m_2\sin(\theta_1-\theta_2)\dot{\theta}_1^2
+-l_2m_2g\sin(\theta_2)
+=0.
+\label{eq:double_theta2}
+\end{align}
+En la ecuación~\eqref{eq:double_cart}, la fuerza aplicada $F$ constituye la entrada de control, mientras que el
+término $b\dot{x}_c$ representa la fuerza de fricción viscosa. Las ecuaciones~\eqref{eq:double_theta1} y~\eqref{eq:double_theta2} muestran que la dinámica de los péndulos es acoplada. Esto implica que la aceleración de
+cada péndulo depende tanto de su propio movimiento como del movimiento del
+resto del sistema.
+\subsection{Representación en variables de estado}
+El modelo no lineal en variables de estado queda definido por
+\begin{equation}
+\begin{bmatrix}
+\ddot{x}_c\\
+\ddot{\theta}_1\\
+\ddot{\theta}_2
+\end{bmatrix}
+=
+\mathbf{M}^{-1}(\mathbf{x})
+\begin{bmatrix}
+u-bx_2
++l_1(m_1+m_2)\sin(x_3)x_4^2
++l_2m_2\sin(x_5)x_6^2
+\\[2mm]
+l_1(m_1+m_2)g\sin(x_3)
+-l_1l_2m_2\sin(x_3-x_5)x_6^2
+\\[2mm]
+l_2m_2g\sin(x_5)
++l_1l_2m_2\sin(x_3-x_5)x_4^2
+\end{bmatrix},
+\label{eq:double_accelerations}
+\end{equation}
+con la matriz de masas
+\begin{equation}
+\mathbf{M}(\mathbf{x})=
+\begin{bmatrix}
+M_c+m_1+m_2
+&
+l_1(m_1+m_2)\cos(x_3)
+&
+l_2m_2\cos(x_5)
+\\[2mm]
+
+l_1(m_1+m_2)\cos(x_3)
+&
+l_1^2(m_1+m_2)
+&
+l_1l_2m_2\cos(x_3-x_5)
+\\[2mm]
+
+l_2m_2\cos(x_5)
+&
+l_1l_2m_2\cos(x_3-x_5)
+&
+l_2^2m_2
+\end{bmatrix}.
+\label{eq:double_mass_matrix}
+\end{equation}
+Para evitar expresar explícitamente la inversa de la matriz de masas, las aceleraciones se obtienen mediante la resolución simbólica del sistema. 
+Definiendo el denominador común como
+
+\begin{equation}
+\begin{aligned}
+\Delta ={}&
+2M_c m_1 + M_c m_2 + m_1m_2
+-m_1^2\cos(2x_3)+m_1^2\\
+&-m_1m_2\cos(2x_3)
+-M_c m_2\cos(2x_3-2x_5),
+\end{aligned}
+\end{equation}
+las aceleraciones resultantes pueden expresarse como
+\begin{equation}
+\ddot{x}_c =
+\frac{N_x}{\Delta},
+\end{equation}
+\begin{equation}
+\ddot{\theta}_1 =
+-\frac{N_{\theta_1}}{l_1\Delta},
+\end{equation}
+\begin{equation}
+\ddot{\theta}_2 =
+\frac{N_{\theta_2}}{l_2\Delta},
+\end{equation}
+donde
+\begin{equation}
+\begin{aligned}
+N_x ={}&
+2m_1u+m_2u
+-2bm_1x_2-bm_2x_2\\
+&-m_2u\cos(2x_3-2x_5)
+-gm_1^2\sin(2x_3)\\
+&+bm_2x_2\cos(2x_3-2x_5)
++2l_1m_1^2x_4^2\sin(x_3)\\
+&-gm_1m_2\sin(2x_3)
++2l_1m_1m_2x_4^2\sin(x_3)\\
+&+l_2m_1m_2x_6^2\sin(x_5)
++l_2m_1m_2x_6^2\sin(2x_3-x_5),
+\end{aligned}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+N_{\theta_1}={}&
+2m_1u\cos(x_3)
++m_2u\cos(x_3)
+-m_2u\cos(x_3-2x_5)\\
+&-2gm_1^2\sin(x_3)
+-2M_cgm_1\sin(x_3)
+-M_cgm_2\sin(x_3)\\
+&-2bm_1x_2\cos(x_3)
+-bm_2x_2\cos(x_3)
+-2gm_1m_2\sin(x_3)\\
+&-M_cgm_2\sin(x_3-2x_5)
++bm_2x_2\cos(x_3-2x_5)\\
+&+l_1m_1^2x_4^2\sin(2x_3)
++l_2m_1m_2x_6^2\sin(x_3+x_5)\\
+&+2M_cl_2m_2x_6^2\sin(x_3-x_5)
++l_2m_1m_2x_6^2\sin(x_3-x_5)\\
+&+l_1m_1m_2x_4^2\sin(2x_3)
++M_cl_1m_2x_4^2\sin(2x_3-2x_5),
+\end{aligned}
+\end{equation}
+y
+\begin{equation}
+\begin{aligned}
+N_{\theta_2}={}&
+m_1u\cos(2x_3-x_5)
+-m_2u\cos(x_5)
+-m_1u\cos(x_5)\\
+&+m_2u\cos(2x_3-x_5)
+-M_cgm_1\sin(2x_3-x_5)\\
+&-M_cgm_2\sin(2x_3-x_5)
+-bm_1x_2\cos(2x_3-x_5)\\
+&-bm_2x_2\cos(2x_3-x_5)
++M_cgm_1\sin(x_5)\\
+&+M_cgm_2\sin(x_5)
++bm_1x_2\cos(x_5)
++bm_2x_2\cos(x_5)\\
+&+2M_cl_1m_1x_4^2\sin(x_3-x_5)
++2M_cl_1m_2x_4^2\sin(x_3-x_5)\\
+&+M_cl_2m_2x_6^2\sin(2x_3-2x_5).
+\end{aligned}
+\end{equation}
+La ecuación de salida se define considerando que todas las variables de
+estado son accesibles para el controlador:
+\begin{equation}
+\mathbf{y}
+=
+\begin{bmatrix}
+1&0&0&0&0&0\\
+0&1&0&0&0&0\\
+0&0&1&0&0&0\\
+0&0&0&1&0&0\\
+0&0&0&0&1&0\\
+0&0&0&0&0&1
+\end{bmatrix}
+\begin{bmatrix}
+x_1\\
+x_2\\
+x_3\\
+x_4\\
+x_5\\
+x_6
+\end{bmatrix}.
+\end{equation}
+
+\subsection{Linealización}
+De forma similar que en la sección~\ref{sec:simple-pendulum-linearization}
+la ecuación~\eqref{eq:double_accelerations} se linealiza en los puntos de equilibrio:
+\begin{equation}
+\mathbf{x}_e=
+\begin{bmatrix}
+0&0&0&0&0&0
+\end{bmatrix}^{T},
+\qquad
+u_e=0.
+\end{equation}
+Las matrices $\mathbf{A}$ y $\mathbf{B}$ que permiten describir la dinámica del péndulo son:
+\begin{equation}\label{eq:double-pendulum-linearized}
+\mathbf{A}=
+\begin{bmatrix}
+0 & 1 & 0 & 0 & 0 & 0\\[2mm]
+0 & -\dfrac{b}{M_c}
+& -\dfrac{g(m_1+m_2)}{M_c}
+& 0 & 0 & 0\\[3mm]
+0 & 0 & 0 & 1 & 0 & 0\\[2mm]
+0 & \dfrac{b}{M_cl_1}
+& \dfrac{g(M_c+m_1)(m_1+m_2)}
+{M_cl_1m_1}
+& 0
+& -\dfrac{gm_2}{l_1m_1}
+& 0\\[3mm]
+0 & 0 & 0 & 0 & 0 & 1\\[2mm]
+0 & 0
+& -\dfrac{g(m_1+m_2)}
+{l_2m_1}
+& 0
+& \dfrac{g(m_1+m_2)}
+{l_2m_1}
+& 0
+\end{bmatrix}, ~\qquad \mathbf{B} =
+\begin{bmatrix}
+0\\[2mm]
+\dfrac{1}{M_c}\\[2mm]
+0\\[2mm]
+-\dfrac{1}{M_cl_1}\\[2mm]
+0\\[2mm]
+0
+\end{bmatrix}.
+\end{equation}
+\subsection{Diseño del controlador LQR}
+Para el diseño del controlador Regulador Lineal Cuadrático (LQR), se definen las matrices de ponderación
+\begin{equation}
+\mathbf{Q}=
+\begin{bmatrix}
+10 & 0 & 0 & 0 & 0 &0\\
+0 & 10 & 0 & 0 & 0 &0\\
+0 & 0 & 100 & 0 & 0 &0\\
+0 & 0 & 0 & 10 & 0 &0\\
+0 & 0 & 0 & 0 & 100 &0\\
+0 & 0 & 0 & 0 & 0 &10\\
+\end{bmatrix},
+\qquad
+\mathbf{R}=
+\begin{bmatrix}
+1
+\end{bmatrix}.
+\label{eq:lqr_weights-2}
+\end{equation}
+Por consiguiente MATLAB calcula la ganancia $\mathbf{k}$:
+\begin{equation}\label{eq:K-lqr-double-pendulum}
+\mathbf{k}=
+\begin{bmatrix}
+3.16 &
+7.84 &
+-352.25 &
+-24.62 &
+411.14 &
+70.65
+\end{bmatrix}^{T}.
+\end{equation}
+\subsection{Resultados}
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.9\linewidth]{Figures2/Force_and_Noise.eps}
+    \caption{Entrada del sistema de carro con péndulo doble}
+    \label{fig:double-pendulum-cart-input}
+\end{figure}
+La figura~\ref{fig:double-pendulum-cart-input} muestra las fuerzas ejercidas por el controlador para contrarrestar las perturbaciones insertadas en el sistema y mantener ambos péndulos en equilibrio. 
+Este resultado demuestra la importancia de elegir matrices $\mathbf{Q}$ y $\mathbf{R}$ apropiadas. Para el caso de péndulo simple casi no se dieron pesos a las velocidades de los estados. Sin embargo para este caso, se les dio un peso de $10$. Pesos de $1$ dieron resultados donde el controlador ejercía fuerzas muy grandes probablemente difíciles para el actuador de alcanzar. 
+\\\\\\
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.48\linewidth}
+        \centering \includegraphics[width=\linewidth]{Figures2/Angular-Displacement.eps}
+    \caption{Desplazamiento angular del péndulo 1}
+\label{fig:pendulum-displacement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.48\linewidth}
+        \centering
+\includegraphics[width=\linewidth]{Figures2/Angular-Displacement2.eps}
+    \caption{Desplazamiento angular del péndulo 2}
+\label{fig:cart-displacement}
+    \end{subfigure}
+    \begin{subfigure}{0.48\linewidth}
+        \centering
+\includegraphics[width=\linewidth]{Figures2/Displacement.eps}
+    \caption{Desplazamiento lineal}
+\label{fig:cart-displacement-2}
+    \end{subfigure}
+    \caption{Señal de salida de los ángulos para el carro con péndulo doble}
+\label{fig:cart_pendulum-output}
+\end{figure}\\
+Por otra parte, la figura~\ref{fig:cart_pendulum-output} muestra que $\theta_{1}, \theta_{2} \approx \pm 0.1 [rad]$ y desplazamiento lineal $x \approx \pm 0.2[m]$. Este resultado implica que el controlador puede probarse en una máquina real.
+\subsection{Instrucciones de Modelado}
+\begin{enumerate}
+    \item Tener disponible en la librería los modelos: 
+    \texttt{penduloDobleInvertido}, \texttt{LQRControllerDoublePendulum}, \texttt{simulationLQRDoublePendulum}.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width = 0.3\textwidth]{Figures/files-double-pendulum-lqr.png}
+    \caption{Archivos .mo necesarios para la simulación}
+    \label{fig:mo_files_double_lqr}
+\end{figure}
+\item Doble click en \texttt{simulationLQRDoublePendulum} y correr la simulación.
+\end{enumerate}
+
+

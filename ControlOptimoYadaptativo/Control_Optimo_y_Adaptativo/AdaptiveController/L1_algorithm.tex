@@ -1,0 +1,85 @@
+
+\begin{figure}[!h]
+\centering
+\begin{tikzpicture}[
+    >={Latex[length=2mm]},
+    block/.style={draw, thick, rectangle, rounded corners=1pt,
+                  minimum height=1cm, minimum width=1.6cm, align=center, fill=white},
+    sum/.style={draw, thick, circle, inner sep=0pt, minimum size=6mm},
+    dot/.style={circle, fill, inner sep=1.2pt},
+    lbl/.style={font=\scriptsize},
+    sig/.style={font=\footnotesize}
+]
+
+% ---------------- Plant + LQR loop ----------------
+\node[block] (dist) at (0.6,2) {Perturbación\\$F(t)$};
+\node[sum]   (add1) at (2.2,0.4) {};
+\node[block, minimum height=2.2cm, minimum width=2.4cm] (pend) at (5.2,0)
+      {Péndulo\\invertido};
+\node[block, minimum width=0.8cm, minimum height=0.7cm] (len)  at (3.0,-0.5) {$\Delta l(t)$};
+\node[block] (yreal) at (10.4,0) {Salida\\$y = \mathbf{C_m}\mathbf{x}$};
+\node[block] (lqr)  at (5.2,-2.3) {LQR\\$u_{lqr}=-\mathbf{k}^{T}\mathbf{x}$};
+
+% disturbance and control inputs to the summing junction
+\draw[->] (dist.east) -| node[lbl, pos=0.9, right] {$+$} (add1.north);
+\draw[->] (lqr.west) -| node[lbl, pos=0.9, left] {$+$} (add1.south);
+\draw[->] (add1.east) -- node[sig, above] {$F$} ($(pend.west)+(0,0.4)$);
+\draw[->] (len.east) -- node[sig, above, pos=0.6] {} (len.east -| pend.west);
+
+% state bus
+\coordinate (bus) at (8.8,0);
+\draw[thick] (pend.east) -- node[sig, above] {$\mathbf{x}=[x,\dot x,\theta,\dot\theta]^{T}$} (bus);
+\node[dot] at (bus) {};
+\draw[->] (bus) -- (yreal.west);
+\draw[->] (bus) |- (lqr.east);
+
+% ---------------- L1 adaptive part ----------------
+\node[block, minimum width=2.4cm, minimum height=1.2cm] (pred) at (6.4,-4)
+      {Predictor\\de estado};
+\node[sum] (err) at (12.4,-4) {};
+\node[block, minimum width=2.4cm] (adapt) at (8.5,-6.9) {Ley de\\adaptación};
+
+% filters H1..H4
+\foreach \i/\y in {1/-5.4, 2/-6.4, 3/-7.4, 4/-8.4}{
+  \node[block, minimum width=1.2cm, minimum height=0.75cm] (H\i) at (2.4,\y)
+        {$H_{\i}(s)$};
+}
+\node[block, minimum width=0.8cm, minimum height=3.8cm] (sigM) at (0.6,-6.9) {$\Sigma$};
+\node[sum]   (rmin) at (-1,-6.9) {};
+\node[block] (r)    at (-1,-8.8) {$r$};
+\node[block] (C)    at (-1,-5) {$C(s)$};
+
+% prediction error
+\draw[->] (yreal.east) -| node[lbl, pos=0.93, right] {$-$} (err.north);
+\draw[->] (pred.east) -- node[sig, above] {$\hat y$}
+          node[lbl, pos=0.9, above] {$+$} (err.west);
+\draw[->] (err.south) |- node[sig, pos=0.75, above] {$\tilde y$} (adapt.east);
+
+% sigma-hat bus
+\coordinate (sbus) at (3.8,-6.9);
+\draw[thick] (adapt.west) -- node[sig, above] {$\hat\sigma$} (sbus);
+\node[dot] at (sbus) {};
+\draw[thick] (3.8,-8.4) -- (3.8,-4.3);
+\foreach \i in {1,...,4}{
+  \draw[->] (H\i.east -| sbus) -- (H\i.east);
+  \draw[->] (H\i.west) -- (H\i.west -| sigM.east);
+}
+\draw[->] (3.8,-4.3) -- (3.8,-4.3 -| pred.west)
+          node[sig, pos=0.5, above] {$\hat\sigma$};
+
+% reference minus filtered uncertainty -> C(s)
+\draw[->] (sigM.west) -- node[lbl, pos=0.85, above] {$-$} (rmin.east);
+\draw[->] (r.north) -- node[lbl, pos=0.8, right] {$+$} (rmin.south);
+\draw[->] (rmin.north) -- (C.south);
+
+% adaptive control u_ad to plant and predictor
+\coordinate (ubr) at (-1,-3.7);
+\draw[->] (C.north) -- (-1,0.4) -- node[lbl, pos=0.85, above] {$+$}
+          node[sig, pos=0.4, above] {} (add1.west);
+\node[dot] at (ubr) {};
+\draw[->] (ubr) -- (ubr -| pred.west) node[sig, pos=-0.05, above] {$u_{ad}$};
+
+\end{tikzpicture}
+\caption{Diagrama de bloques del controlador \textbf{L1}.}
+\label{fig:diagramaL1}
+\end{figure}

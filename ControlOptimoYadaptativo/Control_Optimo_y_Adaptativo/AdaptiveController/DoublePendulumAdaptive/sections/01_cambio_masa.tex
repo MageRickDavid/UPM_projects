@@ -1,0 +1,8 @@
+\subsection{Cambio de masa del segundo péndulo}
+Con objetivo de estudiar las posibilidades que brinda el controlador \textbf{L1}, se propuso añadir una función $\Delta m (t)$
+\begin{equation}\label{eq:control-mass-dp}
+    \Delta m (t) = 1.5(10t^{3} - 15t^{4} + 6t^{5})
+\end{equation}
+para simular un cambio en la masa del extremo del segundo péndulo, de modo que $m_2(t)=m_{2,0}+\Delta m(t)$. La ecuación~\eqref{eq:control-mass-dp} describe un aumento de $1.5~[kg]$ en $15~[s]$, es decir, la masa del extremo pasa de $0.2$ a $1.7~[kg]$. Igual que en el caso del péndulo simple, este cambio es deliberadamente exagerado para poner al límite el controlador.
+\input{AdaptiveController/DoublePendulumAdaptive/control-mass}
+La figura~\ref{fig:mass-profile-dp} muestra el perfil elegido. El cambio de masa comienza y termina con primera y segunda derivadas iguales a $0$, por lo que no introduce saltos bruscos en la dinámica.

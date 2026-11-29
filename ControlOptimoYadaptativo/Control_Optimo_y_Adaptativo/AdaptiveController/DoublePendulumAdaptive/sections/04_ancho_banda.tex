@@ -1,0 +1,37 @@
+\subsubsection{Elección del filtro pasa baja}
+Similiar a la sección~\ref{sec:low-pass-filter-simple}, el filtro $C(s)=\omega_c/(s+\omega_c)$ tiene ganancia estática $C(0)=1$ y un único parámetro de diseño, su ancho de banda $\omega_c$. Se evaluaron los valores $\{10,\,20,\,40,\,80,\,160\}~[rad/s]$ respecto a tres frecuencias de referencia:
+\begin{itemize}
+    \item $\omega_d=\pi~[rad/s]$ ($0.5~[Hz]$), frecuencia de la perturbación. Debe atravesar el filtro para poder cancelarse, lo que fija el límite inferior de $\omega_c$.
+    \item $|p|_{\max}\approx 8.71~[rad/s]$, módulo del polo más rápido de $A_m$. El filtro debe estar por encima para que $C(s)\approx 1$ en la banda del modelo de referencia.
+    \item $\pi/T\approx 1571~[rad/s]$, frecuencia de Nyquist de la ley de adaptación sujeto a $T=2~[ms]$. Esto fija el límite superior de $\omega_c$.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+\includegraphics[width=0.75\linewidth]{AdaptiveController/DoublePendulumAdaptive/wc_filtro_C.eps}
+    \caption{Magnitud de $C(j\omega)$ para distintos valores de $\omega_c$.}
+    \label{fig:wc_filtro_C_dp}
+\end{figure}
+La figura~\ref{fig:wc_filtro_C_dp} muestra el filtro para cada valor de $\omega_c$. Para comparar los candidatos, la figura~\ref{fig:wc_barrido_dp} muestra un barrido continuo de $\omega_c$ entre $5$ y $400~[rad/s]$ con los mismos cuatro indicadores usados en el péndulo simple:
+\begin{itemize}
+    \item \textbf{Fuga de la perturbación}, $|1-C(j\omega_d)|=\omega_d/\sqrt{\omega_d^{2}+\omega_c^{2}}$: fracción de la perturbación de $0.5~[Hz]$ que no se cancela.
+    \item \textbf{Atenuación en $\pi/T$}, $|C(j\pi/T)|$.
+    \item \textbf{Ganancia de alta frecuencia de $C(s)/M(s)$}, $\omega_c/(c_m^{T}b_m)=\omega_c/24.44$, que amplifica el ruido de medida en la señal de control.
+    \item \textbf{Norma $\|G\|_{\mathcal{L}_1}$}, con $G(s)=H(s)\left(1-C(s)\right)$: la condición de estabilidad del controlador \textbf{L1} exige $\|G\|_{\mathcal{L}_1}L<1$, donde $L$ es la constante de Lipschitz de la incertidumbre.
+\end{itemize}
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.6\linewidth]{AdaptiveController/DoublePendulumAdaptive/wc_barrido.eps}
+    \caption{Barrido de $\omega_c$.}
+    \label{fig:wc_barrido_dp}
+\end{figure}
+\newpage
+Al igual que en el péndulo simple, cada vez que se duplica $\omega_c$ la fuga se reduce aproximadamente a la mitad, pero la ganancia de ruido sube $6~[dB]$ y la atenuación en $\pi/T$ empeora otros $6~[dB]$. Se mantuvo $\omega_c=40~[rad/s]$ porque:
+\begin{itemize}
+\item Deja pasar la perturbación casi sin cambios ($|C(j\omega_d)|=0.997$, con un desfase de $-4.5^{\circ}$). La fuga es del $7.8$\,\%, frente al $15.5$\,\% con $\omega_c=20$ y el $30$\,\% con $\omega_c=10$.
+\item Está unas $4.6$ veces por encima del polo más rápido de $A_m$ ($40/8.71\approx 4.6$). Este margen es menor que en el péndulo simple, ya que el modelo de referencia del péndulo doble es más rápido.
+\item Gracias a que $c_m^{T}b_m=24.44$ es mucho mayor que en el péndulo simple, la ganancia de alta frecuencia de $C(s)/M(s)$ es solo $1.64$ ($4.3~[dB]$).
+\end{itemize}
+Subir a $\omega_c=80~[rad/s]$ reduciría la fuga al $3.9$\,\%, a costa de duplicar la ganancia de ruido de $C(s)/M(s)$ y perder $6~[dB]$ de atenuación en $\pi/T$. Por último, con $\omega_c=40~[rad/s]$ se obtiene $\|G\|_{\mathcal{L}_1}=39.38$, por lo que la condición de estabilidad se cumple para incertidumbres con $L<1/39.38\approx 0.025$.
+\newpage

@@ -1,0 +1,164 @@
+\section{Péndulo simple con control adaptativo}
+Para esta sección se implementó un controlador \textbf{L1} manteniendo las mismas condiciones iniciales descritas en la sección~\ref{sec:inverted_pendulum}. Además, se mantuvo la función de perturbación descrita en la ecuación~\eqref{eq:perturbacion_inverted_pendulum}. Finalmente, para diseñar la adaptación, se mantuvo el controlador \textbf{LQR} diseñado en la ecuación~\eqref{eq:LQR_controlador} y el predictor de estado se definió para seguir la linealización del péndulo estabilizado por el controlador.
+\input{AdaptiveController/L1_algorithm}
+\subsection{Cambio de longitud del péndulo}
+Con objetivo de estudiar las posibilidades que brinda el controlador \textbf{L1}, se propuso añadir una función 
+\begin{equation}\label{eq:control-length}
+    \Delta l (t) = 2(10t^{3} - 15t^{4} + 6t^{5})
+\end{equation}
+para simular un cambio en la longitud del péndulo. La ecuación ~\eqref{eq:control-length} describe el cambio de $2~[m]$ en la longitud del péndulo, dentro de un lapso de $60~[s]$. Este tipo de controlador, podría ser usado para un cambio más lento y real, sin embargo este trabajo considera que 60 segundos es una exageración que permitiría poner al límite el controlador conceptualmente.
+\input{AdaptiveController/control_length}
+La figura~\ref{fig:length-profile} muestra el perfil elegido. Un cambio en la longitud durante el funcionamiento del péndulo se produciría con velocidades y aceleraciones finales igualadas a $0$.
+\subsection{Predictor del estado}\label{sec:predictor-simple-pendulum}
+Para predecir el estado se definen las matrices 
+\begin{align}\label{eq:state_predictor}
+ \mathbf{B_{m}} &= \mathbf{B}\\
+      \mathbf{A_m} &= \mathbf{A} -\mathbf{B_{m}} \mathbf{k}^{T} \\
+      \mathbf{C_m} &= \mathbf{k}^{T}.
+\end{align}
+Donde las matrices $\mathbf{A},~\mathbf{B}$ y $\mathbf{k}$ se toman de las ecuaciones~\eqref{eq:linealized-inverted-pendulum} y \eqref{eq:LQR_controlador}. El cálculo de $\mathbf{C_{m}}$ se comprueba en la sección~\ref{sec:control_law}.
+\subsection{Ley de control}\label{sec:control_law}
+Para elegir la matriz $\mathbf{C_{m}}$ se evaluaron varias candidaturas que satisfagan
+\begin{equation}\label{eq:M_s}
+    M(s) = \mathbf{C_m}(s\mathbf{I}-\mathbf{A_m})^{-1}\mathbf{B_m},
+\end{equation}
+cumpliendo las condiciones: 
+\begin{enumerate}
+    \item $\mathbf{C_mB_m} \neq 0$, es decir, grado relativo 1, de modo que $C(s)/M(s)$ sea propia con un filtro $C(s)$ de primer orden.
+    \item $M(s)$ de fase mínima, ya que sus ceros se convierten en polos del controlador.
+\end{enumerate}
+\newpage
+\begin{table}[!h]
+\centering
+\caption{Salidas candidatas para el modelo de referencia $M(s)$.}
+\label{tab:candidatas_M}
+\begin{tabular}{lcccc}
+\hline
+Salida $y$ & $\mathbf{C_{m}B_m}$ & C1  & Ceros de $M(s)$ & C2\\
+\hline
+$[0\ 1\ 0\ 0]\,\mathbf{x}$ & 0.20 & \checkmark & $2.21,\ -2.21,\ 0$ & --- \\
+$[0\ 0\ 0\ 1]\,\mathbf{x}$ & 0.10 & \checkmark  & $0,\ 0,\ 0$& ---\\
+$[0\ 0\ 1\ 1]\,\mathbf{x}$ & 0.10 & \checkmark  & $-1,\ 0,\ 0$& ---\\
+$[1\ 1\ 1\ 1]\,\mathbf{x}$ & 0.30 & \checkmark  & $1.81,\ -1.81,\ -1$& ---\\
+$\mathbf{k}^{T}\mathbf{x}$ & 3.27 & \checkmark & $-6.46,\ -0.331\pm0.596j$ & \checkmark\\
+\hline
+\end{tabular}
+\end{table}
+Solo la salida $y=\mathbf{k}^{T}\mathbf{x}$ cumple ambas condiciones, por lo que se toma $\mathbf{C_m}=\mathbf{k}^{T}$, lo que confirma la elección de la ecuación~\eqref{eq:state_predictor}. Con $\mathbf{k}=[-10,\ -15.8194,\ 252.857,\ 64.3126]^{T}$ se obtiene
+\begin{equation}\label{eq:M_result}
+    M(s) = \frac{3.2674s^{3}+23.2857s^{2}+15.5188s+9.81}{D(s)},
+\end{equation}
+donde
+\begin{equation}\label{eq:D_s}
+    D(s) = \det(s\mathbf{I}-\mathbf{A_m}) = s^{4}+3.4674s^{3}+16.4187s^{2}+14.5378s+9.81.
+\end{equation}
+Los polos de $M(s)$ son $-1.256\pm3.421j$ y $-0.4775\pm0.7146j$, y su ganancia estática es $M(0)=1$.
+Las funciones de transferencia $\mathbf{H(s)}=\mathbf{C_m}(s\mathbf{I}-\mathbf{A_m})^{-1}=[H_1(s)\ \ H_2(s)\ \ H_3(s)\ \ H_4(s)]$, que relacionan cada componente de la incertidumbre estimada $\hat{\sigma}$ con la salida $y$, comparten el denominador $D(s)$:
+\begin{align}\label{eq:H_s}
+    H_1(s) &= \frac{-10s^{3}-2s^{2}+68.67s+9.81}{D(s)}\\
+    H_2(s) &= \frac{-15.8194s^{3}-16.4313s^{2}+83.3461s+68.67}{D(s)}\\
+    H_3(s) &= \frac{252.857s^{3}+430.131s^{2}+23.8507s}{D(s)}\\
+    H_4(s) &= \frac{64.3126s^{3}+265.72s^{2}-11.5039s-39.24}{D(s)}
+\end{align}
+\subsubsection{Elección del filtro pasa baja}\label{sec:low-pass-filter-simple}
+El filtro $C(s)=\omega_c/(s+\omega_c)$ tiene ganancia estática $C(0)=1$ con ancho de banda $\omega_c$. Se evaluaron los valores $\{10,\,20,\,40,\,80,\,160\}~[rad/s]$ respecto a tres frecuencias de referencia:
+\begin{itemize}
+    \item $\omega_d=2\pi~[rad/s]$ ($1~[Hz]$), frecuencia de la perturbación. Debe atravesar el filtro para poder cancelarse, lo que fija el límite inferior de $\omega_c$.
+    \item $|p|_{\max}\approx 3.64~[rad/s]$, módulo del polo más rápido de $A_m$. El filtro debe estar al menos un orden de magnitud por encima para que $C(s)\approx 1$ en la banda del modelo de referencia.
+    \item $\pi/T\approx 1571~[rad/s]$, frecuencia de Nyquist de la ley de adaptación sujeto a $T=2~[ms]$. Esto fija el límite superior de $\omega_c$.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+\includegraphics[width=0.75\linewidth]{Figures/wc_filtro_C.eps}
+    \caption{Magnitud de $C(j\omega)$ para distintos valores de $\omega_c$.}
+    \label{fig:wc_filtro_C}
+\end{figure}
+\newpage
+La figura~\ref{fig:wc_filtro_C} muestra el filtro para cada valor de $\omega_c$. Para comparar los candidatos, la figura~\ref{fig:wc_barrido} muestra un barrido continuo de $\omega_c$ entre $5$ y $400~[rad/s]$ con cuatro indicadores:
+\begin{itemize}
+    \item \textbf{Fuga de la perturbación}, $|1-C(j\omega_d)|=\omega_d/\sqrt{\omega_d^{2}+\omega_c^{2}}$: fracción de la perturbación de $1~[Hz]$ que no se cancela.
+    \item \textbf{Atenuación en $\pi/T$}, $|C(j\pi/T)|$.
+    \item \textbf{Ganancia de alta frecuencia de $C(s)/M(s)$}, $\omega_c/(\mathbf{C_{m}B_m})=\omega_c/3.2674$, que amplifica el ruido de medida en la señal de control.
+    \item \textbf{Norma $\|G\|_{\mathcal{L}_1}$}, con $G(s)=H(s)\left(1-C(s)\right)$: la condición de estabilidad del controlador \textbf{L1} exige $\|G\|_{\mathcal{L}_1}L<1$, donde $L$ es la constante de Lipschitz de la incertidumbre. Cuanto menor es la norma, mayor es la incertidumbre admisible.
+\end{itemize}
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.5\linewidth]{Figures/wc_barrido.eps}
+    \caption{Barrido de $\omega_c$.}
+    \label{fig:wc_barrido}
+\end{figure}
+\newpage
+Cada vez que se duplica $\omega_c$ la fuga se reduce aproximadamente a la mitad, pero la ganancia de ruido sube $6~[dB]$ y la atenuación en $\pi/T$ empeora otros $6~[dB]$. Se eligió $\omega_c=40~[rad/s]$ porque es el menor valor que cumple las dos condiciones inferiores:
+\begin{itemize}
+\item Deja pasar la perturbación casi sin cambios ($|C(j\omega_d)|=0.988$, con un desfase de $-8.9^{\circ}$). La fuga es del $15.5$\,\%, frente al $30$\,\% con $\omega_c=20$ y más del $50$\,\% con $\omega_c=10$.
+\item Está unas $11$ veces por encima del polo más rápido de $A_m$ ($40/3.64\approx 11$).
+\end{itemize}
+Subir a $\omega_c=80~[rad/s]$ solo reduciría la fuga al $7.8$\,\%, a costa de duplicar la ganancia de ruido de $C(s)/M(s)$ y perder $6~[dB]$ de atenuación en $\pi/T$. Por último, con $\omega_c=40~[rad/s]$ se obtiene $\|G\|_{\mathcal{L}_1}=26.80$, por lo que la condición de estabilidad se cumple para incertidumbres con $L<1/26.80\approx 0.037$.
+\newpage
+\subsection{Ley de adaptación}\label{sec:adaptation_law}
+El cálculo de la ganancia de la ley de adaptación se realizó en Matlab siguiendo el algoritmo~\ref{alg:l1_gain}.
+\begin{algorithm}[!h]
+\caption{Cálculo de la ganancia $\mathbf{g}$ de la ley de adaptación.}
+\label{alg:l1_gain}
+\begin{algorithmic}[1]
+\Require $\mathbf{A_m}$, matriz del predictor de estado; $\mathbf{C_m}$, vector de salida ($y=\mathbf{C_{m}x}$); período de adaptación $T$; matriz $\mathbf{Q}=\mathbf{I}$).
+\Ensure Ganancia $\mathbf{g}$ de la ley de adaptación.
+\Statex \textit{Fuera de línea (se ejecuta una sola vez):}
+\State Resolver $A_m^{T}P+PA_m=-Q$ \Comment{ecuación de Lyapunov}
+\State $P\gets (P+P^{T})/2$ \Comment{forzar simetría numérica}
+\If{$\lambda_{\min}(P)\le 0$}
+    \State \textbf{error}: $P$ no es definida positiva
+\EndIf
+\State $P=V\,\mathrm{diag}(\mu)\,V^{T}$, \quad $\sqrt{P}\gets V\,\mathrm{diag}(\sqrt{\mu})\,V^{T}$ \Comment{raíz cuadrada simétrica}
+\State Resolver $\sqrt{P}\,v=c_m$
+\State $D\gets$ base ortonormal de $\ker(v^{T})$, por filas \Comment{$Dv=0$, $DD^{T}=I$}
+\State $\Lambda\gets\begin{bmatrix} c_m^{T}\\ D\sqrt{P}\end{bmatrix}$ \Comment{cambio de base}
+\State $\bar{A}\gets\Lambda A_m\Lambda^{-1}$
+\State Resolver $\bar{A}\,\Phi(T)=\left(e^{\bar{A}T}-I\right)\Lambda$
+\State Resolver $\Phi(T)\,g=-e^{\bar{A}T}e_1$ \Comment{$e_1$: primer vector de la base canónica}
+\Statex \textit{En línea:}
+\For{$k=0,1,2,\dots$}
+    \State $\tilde{y}\gets\hat{y}(kT)-y(kT)$ \Comment{error de salida del predictor}
+    \State $\hat{\sigma}\gets g\,\tilde{y}$
+    \State mantener $\hat{\sigma}$ constante en $[kT,(k+1)T)$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+Con $\mathbf{A_m}$ y $\mathbf{C_m}=\mathbf{k}^{T}$ de la sección~\ref{sec:control_law}, $\mathbf{Q}=\mathbf{I}$ y $T=2~[ms]$ se obtiene
+\begin{equation}\label{eq:g_value}
+    \mathbf{g} = \begin{bmatrix} -1.45857 & -12.9329 & -2.53942 & -1.19 \end{bmatrix}.
+\end{equation}
+\newpage
+\subsection{Resultados}
+La figura~\ref{fig:forces_adaptive} muestra la combinación de la fuerza de perturbación junto a las fuerzas de entrada adaptativas y lqr. Se puede apreciar que la fuerza de adaptación es casi diez veces mayor a la del lqr. Es interesante como al combinar estas dos leyes de control, la fuerza adaptativa toma casi todo el trabajo de mantener el sistema estable aun con cambio de longitud del péndulo.
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.65\linewidth]{Figures/forces.eps}
+    \caption{Fuerzas de entrada en el Carro con Péndulo invertido}
+    \label{fig:forces_adaptive}
+\end{figure}
+La figura~\ref{fig:x_theta_adaptive} muestra que el control adaptativo no mantiene el comportamiento del desplazamiento angular y lineal constante durante toda al simulación. Una vez completado el cambio de longitud, ambas funciones tienen un ligero aumento de amplitud.
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.65\linewidth]{Figures/x_theta.eps}
+    \caption{Posición del carro $x$ y ángulo del péndulo $\theta$.}
+    \label{fig:x_theta_adaptive}
+\end{figure}
+\newpage
+\subsection{Instrucciones de Modelado}
+\begin{enumerate}
+    \item Tener disponible en la librería los modelos: \texttt{yReal}, \texttt{statePredictor}, \texttt{simulation},
+    \texttt{penduloInvertido}, \texttt{lengthTrajectory}, \texttt{disturbance}, \texttt{LQRController} y \texttt{L1AdaptationLaw}.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width = 0.3\textwidth]{Figures/simpleAdaptiveLibrary.png}
+    \caption{Archivos .mo necesarios para la simulación}
+    \label{fig:mo_files_simple_adaptive}
+\end{figure}
+\item Doble click en \texttt{simulation} y correr la simulación.
+\end{enumerate}
+

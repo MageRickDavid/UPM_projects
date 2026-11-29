@@ -1,0 +1,293 @@
+\section{Péndulo simple sobre un carro}\label{sec:inverted_pendulum}
+El sistema considerado corresponde a un péndulo invertido montado sobre un
+carro móvil. El carro puede desplazarse horizontalmente mediante la aplicación
+de una fuerza $F$, mientras que el péndulo puede girar alrededor del punto de
+unión con el carro. El modelo dinámico proporcionado en Modélica representa
+la interacción entre el movimiento horizontal del carro y el movimiento
+angular del péndulo. Las variables principales del sistema son la posición horizontal del carro
+$x$ y el ángulo del péndulo $\theta$. Sus respectivas velocidades son
+$\dot{x}$ y $\dot{\theta}$.
+Los parámetros proporcionados por el modelo son:
+\begin{itemize}
+    \item $M = 5~\mathrm{kg}$: masa del carro.
+    \item $m = 2~\mathrm{kg}$: masa del péndulo.
+    \item $l = 1~\mathrm{m}$: longitud del péndulo.
+    \item $b = 1~\mathrm{N\,s/m}$: coeficiente de fricción viscosa del carro.
+    \item $g = 9.81~\mathrm{m/s^2}$: aceleración gravitatoria.
+\end{itemize}
+Adicionalmente, para probar la estabilidad del sistema, se agregó a la entrada una fuerza sinusoidal con ruido Gaussiano 
+\begin{equation}\label{eq:perturbacion_inverted_pendulum}
+\begin{aligned}
+   F(t)
+=&
+A\sin\left(2\pi ft\right)
++\eta(t)\\
+\eta(t)&\sim\mathcal{N}\left(0,\sigma^2\right)
+\end{aligned}.
+\end{equation}
+Donde:
+\begin{itemize}
+    \item $A = 5\,\text{N}$: amplitud de la perturbación sinusoidal.
+    \item $f = 1\,\text{Hz}$: frecuencia de la perturbación sinusoidal.
+    \item $\sigma = 5\,\text{N}$: desviación estándar del ruido gaussiano.
+\end{itemize}
+Finalmente, las condiciones iniciales del sistema son: $[0.7, 0, 0.1, 0]$.
+
+\subsection{Ecuaciones de movimiento}
+El modelo proporcionado describe la dinámica del sistema mediante
+las siguientes dos ecuaciones diferenciales no lineales:
+\begin{align}
+\ddot{x}
+&=
+\frac{
+F-b\dot{x}
+-lm\dot{\theta}^{2}\sin(\theta)
++mg\sin(\theta)\cos(\theta)
+}{
+M+m-m\cos^{2}(\theta)
+},
+\label{eq:xdd_nonlinear}
+\\[2mm]
+\ddot{\theta}
+&=
+\frac{
+\cos(\theta)
+\left[
+F-b\dot{x}
+-lm\dot{\theta}^{2}\sin(\theta)
++mg\sin(\theta)\cos(\theta)
+\right]
+}{
+l\left[M+m-m\cos^{2}(\theta)\right]
+}
++
+\frac{g\sin(\theta)}{l}.
+\label{eq:thetadd_nonlinear}
+\end{align}
+La primera ecuación representa la dinámica horizontal del carro. En ella,
+la fuerza aplicada $F$ constituye la entrada de control, mientras que el
+término $b\dot{x}$ representa la fuerza de fricción viscosa. La segunda ecuación representa la dinámica rotacional del péndulo.
+
+\subsection{Representación en variables de estado}
+
+El modelo no lineal en variables de estado queda definido
+por
+
+\begin{equation}
+\dot{\mathbf{x}} =\begin{bmatrix}
+\dot{x_1} \\
+\dot{x_2} \\
+\dot{x_3} \\
+\dot{x_4}
+\end{bmatrix}=
+\begin{bmatrix}
+x_2 \\[1mm]
+\displaystyle
+\frac{
+u-bx_2
+-lm x_4^{2}\sin(x_3)
++mg\sin(x_3)\cos(x_3)
+}{
+M+m-m\cos^{2}(x_3)
+}
+\\[5mm]
+x_4 \\[1mm]
+\displaystyle
+\frac{
+\cos(x_3)
+\left[
+u-bx_2
+-lm x_4^{2}\sin(x_3)
++mg\sin(x_3)\cos(x_3)
+\right]
+}{
+l\left[M+m-m\cos^{2}(x_3)\right]
+}
++
+\frac{g\sin(x_3)}{l}
+\end{bmatrix}
+\label{eq:nonlinear_state_space_explicit}
+\end{equation}
+
+\begin{equation}
+    \mathbf{y} = \begin{bmatrix}
+        1 & 0 & 0 &0\\
+        0 & 1 & 0 & 0\\
+        0 & 0 & 1 & 0\\
+        0 & 0 & 0 & 1
+\end{bmatrix}\begin{bmatrix}
+        x_1\\
+        x_2\\
+        x_3\\
+        x_4\\
+    \end{bmatrix}.
+\end{equation}
+
+
+\subsection{Linealización}\label{sec:simple-pendulum-linearization}
+La linealización del modelo no lineal se obtiene aplicando el jacobiano a las matrices
+\begin{equation*}
+\mathbf{A} =
+\left.
+\frac{\partial \mathbf{f}}{\partial \mathbf{x}}
+\right|_{\mathbf{x}=\mathbf{x}_e,u=u_e},
+\qquad
+\mathbf{B} =
+\left.
+\frac{\partial \mathbf{f}}{\partial u}
+\right|_{\mathbf{x}=\mathbf{x}_e,u=u_e}.
+\end{equation*} 
+y evaluándolas en el punto de equilibrio
+%\begin{equation}
+%\mathbf{A}=
+%\begin{bmatrix}
+%0 & 1 & 0 & 0\\
+%0 & A_{22} & A_{23} & A_{24}\\
+%0 & 0 & 0 & 1\\
+%0 & A_{42} & A_{43} & A_{44}
+%\end{bmatrix},
+%\qquad
+%\mathbf{B}=
+%\begin{bmatrix}
+%0\\
+%B_2\\
+%0\\
+%B_4
+%\end{bmatrix}.
+%\end{equation}
+%Los elementos de las matrices $A$ y $B$ se detallan en la sección~\ref{sec:inverted_pendulum}. Sin embargo, evaluando las Jacobianas en el punto de equilibrio
+\begin{equation}
+\mathbf{x}_e =
+\begin{bmatrix}
+0 & 0 & 0 & 0
+\end{bmatrix}^{T},
+\qquad
+u_e=0,
+\end{equation}
+por consiguiente, se obtienen las matrices $\mathbf{A}$ y $\mathbf{B}$ que permiten describir la dinámica del péndulo como:
+\begin{equation}
+    \mathbf{\dot{x}} = \mathbf{A}\mathbf{x} + \mathbf{B}u.
+\end{equation}
+Donde
+\begin{equation}
+\mathbf{A} =
+\begin{bmatrix}
+0 & 1 & 0 & 0 \\[1mm]
+0 & -\dfrac{b}{M} & \dfrac{mg}{M} & 0 \\[3mm]
+0 & 0 & 0 & 1 \\[1mm]
+0 & -\dfrac{b}{lM} &
+\dfrac{(M+m)g}{lM} & 0
+\end{bmatrix}, ~~~~~\mathbf{B} =
+\begin{bmatrix}
+0 \\[1mm]
+\dfrac{1}{M} \\[3mm]
+0 \\[1mm]
+\dfrac{1}{lM}
+\end{bmatrix}.
+\label{eq:linealized-inverted-pendulum}
+\end{equation}
+
+\subsection{Diseño del controlador LQR}
+A partir de la ecuación~\eqref{eq:linealized-inverted-pendulum}, se diseña
+un controlador cuadrático lineal (LQR).
+El objetivo del controlador es mantener el péndulo alrededor de la posición
+vertical mientras se limita el esfuerzo de control aplicado al carro.
+Se busca una ley de control con forma
+\begin{equation}
+u=-\mathbf{k}^{T}\mathbf{x},
+\label{eq:lqr_control_law}
+\end{equation}
+donde
+\begin{equation}
+\mathbf{k}=
+\begin{bmatrix}
+k_1 & k_2 & k_3 & k_4
+\end{bmatrix}^{T}.
+\end{equation}
+El controlador LQR determina los valores $k_{i}$ minimizando su funcional de coste, por los cuales las matrices $\mathbf{Q}$ y $\mathbf{R}$ son:
+%\begin{equation}
+%J=
+%\int_0^\infty
+%\left(
+%\mathbf{x}^{T}Q\mathbf{x}
+%+
+%u^{T}R u
+%\right)dt.
+%\label{eq:lqr_cost}
+%\end{equation}
+%Para este sistema se seleccionan inicialmente las matrices de ponderación
+\begin{equation}
+\mathbf{Q}=
+\begin{bmatrix}
+10 & 0 & 0 & 0\\
+0 & 1 & 0 & 0\\
+0 & 0 & 100 & 0\\
+0 & 0 & 0 & 1
+\end{bmatrix},
+\qquad
+\mathbf{R}=
+\begin{bmatrix}
+0.1
+\end{bmatrix}.
+\label{eq:lqr_weights}
+\end{equation}
+La elección de $\mathbf{Q}$ busca dar una mayor prioridad a las variables asociadas
+con la posición y, especialmente, con el ángulo del péndulo. El peso
+correspondiente a $\theta$ se establece en $100$, debido a que mantener el
+péndulo alrededor de la posición vertical constituye el objetivo principal
+del controlador. La posición horizontal del carro recibe un peso de $10$,
+con el objetivo de evitar desplazamientos excesivos. Las velocidades
+$\dot{x}$ y $\dot{\theta}$ reciben un peso menor, igual a $1$, ya que su
+función principal dentro del coste es limitar movimientos excesivamente
+rápidos. Por otra parte, se utiliza $\mathbf{R}=[0.1]$ para penalizar el esfuerzo de control. Este valor permite que el controlador utilice la fuerza necesaria para
+estabilizar el péndulo sin penalizar excesivamente la acción de control. Empleando la función \texttt{lqr} de MATLAB es dedujo el vector de ganancias $\mathbf{k}$ como
+\begin{equation}\label{eq:LQR_controlador}
+\mathbf{k}=
+\begin{bmatrix}
+-10.0000 &  -15.8194 & 252.8571 &   64.3126
+\end{bmatrix}^{T}.
+\end{equation}
+\subsection{Resultados}
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.8\linewidth]{Figures/Force_and_Noise.eps}
+    \caption{Entrada de fuerza en el sistema de péndulo simple en carro.}
+    \label{fig:entrada_pendulo_simple}
+\end{figure}
+La figura~\ref{fig:entrada_pendulo_simple} muestra como el controlador reacciona a las fuerzas de perturbación para mantener el péndulo en equilibrio. Sin embargo, las oscilaciones de la gráfica en la figura~\ref{fig:cart_pendulum} muestra que no fue posible mantener el péndulo exactamente en $0[rad]$, pero dicha oscilación se mantuvo en rangos $\pm0.02 ~[rad]$. Por otra parte, los desplazamientos en el estado $X$ tuvieron una amplitud aproximadamente 10 veces la del desplazamiento angular. 
+\begin{figure}[!h]
+    \centering
+    \begin{subfigure}{0.48\linewidth}
+        \centering \includegraphics[width=\linewidth]{Figures/Angular-Displacement.eps}
+        \caption{Desplazamiento angular del péndulo}
+\label{fig:pendulum-displacement}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.48\linewidth}
+        \centering
+\includegraphics[width=\linewidth]{Figures/Displacement.eps}
+    \caption{Desplazamiento lineal del carro}
+\label{fig:cart-displacement}
+    \end{subfigure}
+    \caption{Señal de salida del carro con péndulo simple}
+\label{fig:cart_pendulum}
+\end{figure}
+
+Este resultado se relaciona bastante con los pesos en la ecuación~\ref{eq:lqr_weights}, donde se dió diez veces más prioridad a controlar el desplazamiento angular que al desplazamiento lineal.
+\subsection{Instrucciones de modelado}
+\begin{enumerate}
+     \item  Tener disponible en la librería los modelos: \texttt{simulationLQRSimplePendulum}, \texttt{LQRController} y \texttt{penduloInvertido}
+     \begin{figure}[!h]
+         \centering
+    \includegraphics[width=0.3\linewidth]{Figures/ModelicaLibrary.png}
+         \caption{Archivos .mo necesarios para la simulación}
+         \label{fig:placeholder}
+     \end{figure}
+     \item Doble click en \texttt{simulationLQRSimplePendulum} y correr la simulación.
+\end{enumerate}
+   
+
+
+
+
+

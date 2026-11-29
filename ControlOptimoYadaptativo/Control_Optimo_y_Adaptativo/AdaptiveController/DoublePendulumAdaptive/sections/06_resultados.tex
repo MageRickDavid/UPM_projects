@@ -1,0 +1,33 @@
+\subsection{Resultados}
+Antes de analizar el controlador adaptativo, se comprobó qué ocurre con el \textbf{LQR} 
+de la ecuación~\eqref{eq:K_dp} actuando solo. 
+Congelando la masa, el lazo $A-BK$ pierde la 
+estabilidad para $m_2>0.68~[kg]$, valor 
+que el perfil de la ecuación~\eqref{eq:K-lqr-double-pendulum} alcanza en $t\approx6~[s]$. En simulación, sin la acción adaptativa el péndulo cae en $t\approx9~[s]$ ($\Delta m\approx1~[kg]$).
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.85\linewidth]{AdaptiveController/DoublePendulumAdaptive/forces.eps}
+    \caption{Fuerzas de entrada en el carro con péndulo doble invertido.}
+    \label{fig:forces_adaptive_dp}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.75\linewidth]{AdaptiveController/DoublePendulumAdaptive/x_theta.eps}
+    \caption{Posición del carro $x_c$ y ángulos de los péndulos $\theta_1$ y $\theta_2$.}
+    \label{fig:x_theta_adaptive_dp}
+\end{figure}
+Con el controlador \textbf{L1} el sistema se mantiene estable durante todo el cambio de masa. La figura~\ref{fig:forces_adaptive_dp} muestra que la señal adaptativa $u_{ad}$ asume la mayor parte del esfuerzo para contrarrestar la perturbación, mientras que $u_{LQR}$ permanece dentro de $\pm6~[N]$ tras el transitorio inicial. La figura~\ref{fig:x_theta_adaptive_dp} muestra que, tras el transitorio inicial, el carro se mantiene dentro de $\pm3~[cm]$ y los ángulos dentro de $\pm0.025~[rad]$ ($\theta_1$) y $\pm0.013~[rad]$ ($\theta_2$), incluso con $m_2=1.7~[kg]$. Tras el cambio de masa se aprecia un ligero aumento de las oscilaciones de alta frecuencia en $\theta_1$, pero sin pérdida de estabilidad.
+\newpage
+\subsection{Instrucciones de Modelado}
+\begin{enumerate}
+    \item Tener disponible en la librería los modelos: \texttt{yReal}, \texttt{statePredictor}, \texttt{simulation},
+    \texttt{penduloDobleInvertido}, \texttt{massTrajectory}, \texttt{disturbance}, \texttt{LQRControllerDoublePendulum} y \texttt{L1AdaptationLaw}.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width = 0.3\textwidth]{Figures/double-pendulum-files-adaptive.png}
+    \caption{Archivos .mo necesarios para la simulación}
+    \label{fig:mo_files_double_adaptive}
+\end{figure}
+\item Doble click en \texttt{simulation} y correr la simulación.
+\end{enumerate}

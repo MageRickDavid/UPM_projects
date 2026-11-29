@@ -1,0 +1,171 @@
+\section{Péndulo doble con control adaptativo}
+Para esta sección se implementó un controlador \textbf{L1} sobre el carro con péndulo doble invertido, siguiendo el mismo procedimiento que en el péndulo simple. Se mantuvo la función de perturbación sinusoidal con ruido gaussiano del péndulo doble con \textbf{LQR} ($A=5~[N]$, $f=0.5~[Hz]$, $\sigma=5~[N]$). Para el diseño adaptativo se tomaron los parámetros del modelo \texttt{penduloDobleInvertido} de Modelica: $M_c=2~[kg]$, $m_1=0.2~[kg]$, $m_{2,0}=0.2~[kg]$, $l_1=l_2=0.6~[m]$, $b=0.1~[N\,s/m]$ y $g=9.81~[m/s^{2}]$. Las condiciones iniciales son $\mathbf{x}_0=[0,\ 0,\ 0.05,\ 0,\ 0,\ 0]^{T}$. Finalmente, el predictor de estado se definió para seguir la linealización del péndulo doble estabilizado por un controlador \textbf{LQR}. El algoritmo \textbf{L1} utilizado es el mismo descrito para el péndulo simple.
+
+\subsection{Cambio de masa del segundo péndulo}
+Con objetivo de estudiar las posibilidades que brinda el controlador \textbf{L1}, se propuso añadir una función $\Delta m (t)$
+\begin{equation}\label{eq:control-mass-dp}
+    \Delta m (t) = 1.5(10\tau^{3} - 15\tau^{4} + 6\tau^{5}),\qquad \tau=\frac{\min(t,T)}{T},\quad T=15~[s]
+\end{equation}
+para simular un cambio en la masa del extremo del segundo péndulo, de modo que $m_2(t)=m_{2,0}+\Delta m(t)$. La ecuación~\eqref{eq:control-mass-dp} describe un aumento de $1.5~[kg]$ en $15~[s]$, es decir, la masa del extremo pasa de $0.2$ a $1.7~[kg]$ (más de ocho veces su valor nominal). Igual que en el caso del péndulo simple, este cambio es deliberadamente exagerado para poner al límite el controlador.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2cm, vertical sep=2.6cm},
+    width=0.46\textwidth, height=4.5cm,
+    domain=0:15, samples=200, xmin=0, xmax=15,
+    xlabel={$t~[s]$}, grid=major,
+    every axis plot/.append style={thick, blue, no markers},
+]
+% Masa: 1.5(10tau^3 - 15tau^4 + 6tau^5), tau = t/T, T = 15 s
+\nextgroupplot[title={Masa $\Delta m(t)$}, ylabel={$[kg]$}]
+\addplot {1.5*(10*(x/15)^3 - 15*(x/15)^4 + 6*(x/15)^5)};
+% Primera derivada: (45/T) tau^2 (1-tau)^2
+\nextgroupplot[title={Variación $\Delta \dot{m}(t)$}, ylabel={$[kg/s]$}]
+\addplot {(45/15)*(x/15)^2*(1 - x/15)^2};
+% Segunda derivada: (90/T^2)(tau - 3tau^2 + 2tau^3)
+\nextgroupplot[title={$\Delta \ddot{m}(t)$}, ylabel={$[kg/s^2]$}]
+\addplot {(90/225)*((x/15) - 3*(x/15)^2 + 2*(x/15)^3)};
+% Tercera derivada: (90/T^3)(1 - 6tau + 6tau^2)
+\nextgroupplot[title={$\Delta \dddot{m}(t)$}, ylabel={$[kg/s^3]$}]
+\addplot {(90/3375)*(1 - 6*(x/15) + 6*(x/15)^2)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Perfil quíntico del cambio de masa $\Delta m(t)$ y sus derivadas.}
+\label{fig:mass-profile-dp}
+\end{figure}
+La figura~\ref{fig:mass-profile-dp} muestra el perfil elegido. El cambio de masa comienza y termina con primera y segunda derivadas iguales a $0$, por lo que no introduce saltos bruscos en la dinámica.
+
+\subsection{Predictor del estado}
+La linealización del modelo en el equilibrio vertical con la masa nominal $m_{2,0}$, con el vector de estado $\mathbf{x}=[x_c,\ \dot{x}_c,\ \theta_1,\ \dot{\theta}_1,\ \theta_2,\ \dot{\theta}_2]^{T}$, resulta en
+\begin{equation}\label{eq:A0_dp}
+A_0=
+\begin{bmatrix}
+0 & 1 & 0 & 0 & 0 & 0\\
+0 & -0.05 & -1.962 & 0 & 0 & 0\\
+0 & 0 & 0 & 1 & 0 & 0\\
+0 & 0.0833 & 35.97 & 0 & -16.35 & 0\\
+0 & 0 & 0 & 0 & 0 & 1\\
+0 & 0 & -32.7 & 0 & 32.7 & 0
+\end{bmatrix},
+\qquad
+B=
+\begin{bmatrix}
+0\\ 0.5\\ 0\\ -0.8333\\ 0\\ 0
+\end{bmatrix}.
+\end{equation}
+Sobre este modelo nominal se diseñó un controlador \textbf{LQR}, $F_{LQR}=-K\mathbf{x}$, con $Q=\mathrm{diag}(10,\,10,\,100,\,10,\,100,\,10)$ y $R=1$, obteniéndose
+\begin{equation}\label{eq:K_dp}
+K=\begin{bmatrix} 3.1623 & 7.8470 & -352.258 & -24.6185 & 411.146 & 70.6570\end{bmatrix}.
+\end{equation}
+Para predecir el estado se definen las matrices
+\begin{align}\label{eq:state_predictor_dp}
+ B_{m} &= B,\\
+      A_m &= A_0 - B_{m}K,\\
+      C_m &= K.
+\end{align}
+Los valores propios de $A_m$ son $-8.705$, $-6.351$, $-4.385$, $-3.191$ y $-0.9285\pm0.4803j$. El cálculo de $C_{m}$ se comprueba en la sección~\ref{sec:control_law_dp}.
+
+\subsection{Ley de control}\label{sec:control_law_dp}
+Para elegir la matriz $C_{m}$ se evaluaron varias candidaturas que satisfagan
+\begin{equation}\label{eq:M_s_dp}
+    M(s) = c_m^{T}(sI-A_m)^{-1}b_m,
+\end{equation}
+cumpliendo las condiciones:
+\begin{enumerate}
+    \item $c_m^{T}b_m \neq 0$, es decir, grado relativo 1, de modo que $C(s)/M(s)$ sea propia con un filtro $C(s)$ de primer orden.
+    \item $M(s)$ de fase mínima, ya que sus ceros se convierten en polos del controlador.
+\end{enumerate}
+\begin{table}[h]
+\centering
+\caption{Salidas candidatas para el modelo de referencia $M(s)$ del péndulo doble.}
+\label{tab:candidatas_M_dp}
+\begin{tabular}{lcccc}
+\hline
+Salida $y$ & $c_m^{T}b_m$ & C1  & Ceros de $M(s)$ & C2\\
+\hline
+$[0\ 1\ 0\ 0\ 0\ 0]\,\mathbf{x}$ & 0.50 & \checkmark & $\pm7.47,\ \pm3.10,\ 0$ & --- \\
+$[0\ 0\ 0\ 1\ 0\ 0]\,\mathbf{x}$ & $-0.83$ & \checkmark & $\pm5.72,\ 0,\ 0,\ 0$ & --- \\
+$[0\ 0\ 0\ 0\ 0\ 1]\,\mathbf{x}$ & 0 & --- & $0,\ 0,\ 0$ & --- \\
+$[1\ 1\ 1\ 1\ 1\ 1]\,\mathbf{x}$ & $-0.33$ & \checkmark & $\pm8.72,\ \pm3.25j,\ -1$ & --- \\
+$K\mathbf{x}$ & 24.44 & \checkmark & $-7.56,\ -3.35,\ -0.555,\ -0.305\pm1.539j$ & \checkmark\\
+\hline
+\end{tabular}
+\end{table}
+Igual que en el péndulo simple, solo la salida $y=K\mathbf{x}$ cumple ambas condiciones, por lo que se toma $C_m=K$, lo que confirma la elección de la ecuación~\eqref{eq:state_predictor_dp}. Con $K$ de la ecuación~\eqref{eq:K_dp} se obtiene
+\begin{equation}\label{eq:M_result_dp}
+    M(s) = \frac{24.4389s^{5}+295.129s^{4}+997.954s^{3}+1501.28s^{2}+2097.67s+845.348}{D(s)},
+\end{equation}
+donde
+\begin{equation}\label{eq:D_s_dp}
+    D(s) = \det(sI-A_m) = s^{6}+24.4889s^{5}+226.459s^{4}+994.684s^{3}+2142.86s^{2}+2124.40s+845.348.
+\end{equation}
+Los polos de $M(s)$ son los valores propios de $A_m$ y su ganancia estática es $M(0)=1$.
+Las funciones de transferencia $H(s)=c_m^{T}(sI-A_m)^{-1}=[H_1(s)\ \cdots\ H_6(s)]$, que relacionan cada componente de la incertidumbre estimada $\hat{\sigma}$ con la salida $y$, comparten el denominador $D(s)$:
+\begin{align}\label{eq:H_s_dp}
+    H_1(s) &= \frac{3.1623s^{5}+0.1581s^{4}-217.154s^{3}-10.3406s^{2}+2028.84s+84.5348}{D(s)}\\
+    H_2(s) &= \frac{7.8470s^{5}+1.1107s^{4}-568.205s^{3}-342.609s^{2}+4873.93s+2028.84}{D(s)}\\
+    H_3(s) &= \frac{-352.258s^{5}-3229.02s^{4}-2087.61s^{3}+16201.7s^{2}+860.991s}{D(s)}\\
+    H_4(s) &= \frac{-24.6185s^{5}-353.489s^{4}-1538.47s^{3}-2007.11s^{2}+407.159s+202.884}{D(s)}\\
+    H_5(s) &= \frac{411.146s^{5}+2733.55s^{4}-8893.84s^{3}-45464.2s^{2}-1787.38s}{D(s)}\\
+    H_6(s) &= \frac{70.6570s^{5}+414.678s^{4}-2118.46s^{3}-9124.89s^{2}-132.532s+101.442}{D(s)}
+\end{align}
+\subsubsection{Elección del ancho de banda \texorpdfstring{$\omega_c$}{wc}}
+El filtro $C(s)=\omega_c/(s+\omega_c)$ tiene ganancia estática $C(0)=1$ y un único parámetro de diseño, su ancho de banda $\omega_c$. Se evaluaron los valores $\{10,\,20,\,40,\,80,\,160\}~[rad/s]$ respecto a tres frecuencias de referencia:
+\begin{itemize}
+    \item $\omega_d=\pi~[rad/s]$ ($0.5~[Hz]$), frecuencia de la perturbación. Debe atravesar el filtro para poder cancelarse, lo que fija el límite inferior de $\omega_c$.
+    \item $|p|_{\max}\approx 8.71~[rad/s]$, módulo del polo más rápido de $A_m$. El filtro debe estar por encima para que $C(s)\approx 1$ en la banda del modelo de referencia.
+    \item $\pi/T\approx 1571~[rad/s]$, frecuencia de Nyquist de la ley de adaptación sujeto a $T=2~[ms]$. Esto fija el límite superior de $\omega_c$.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+\includegraphics[width=0.75\linewidth]{AdaptiveController/DoublePendulumAdaptive/wc_filtro_C.eps}
+    \caption{Magnitud de $C(j\omega)$ para distintos valores de $\omega_c$ (péndulo doble).}
+    \label{fig:wc_filtro_C_dp}
+\end{figure}
+La figura~\ref{fig:wc_filtro_C_dp} muestra el filtro para cada valor de $\omega_c$. Para comparar los candidatos, la figura~\ref{fig:wc_barrido_dp} muestra un barrido continuo de $\omega_c$ entre $5$ y $400~[rad/s]$ con los mismos cuatro indicadores usados en el péndulo simple:
+\begin{itemize}
+    \item \textbf{Fuga de la perturbación}, $|1-C(j\omega_d)|=\omega_d/\sqrt{\omega_d^{2}+\omega_c^{2}}$: fracción de la perturbación de $0.5~[Hz]$ que no se cancela.
+    \item \textbf{Atenuación en $\pi/T$}, $|C(j\pi/T)|$.
+    \item \textbf{Ganancia de alta frecuencia de $C(s)/M(s)$}, $\omega_c/(c_m^{T}b_m)=\omega_c/24.44$, que amplifica el ruido de medida en la señal de control.
+    \item \textbf{Norma $\|G\|_{\mathcal{L}_1}$}, con $G(s)=H(s)\left(1-C(s)\right)$: la condición de estabilidad del controlador \textbf{L1} exige $\|G\|_{\mathcal{L}_1}L<1$, donde $L$ es la constante de Lipschitz de la incertidumbre.
+\end{itemize}
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.6\linewidth]{AdaptiveController/DoublePendulumAdaptive/wc_barrido.eps}
+    \caption{Barrido de $\omega_c$ (péndulo doble).}
+    \label{fig:wc_barrido_dp}
+\end{figure}
+\newpage
+Al igual que en el péndulo simple, cada vez que se duplica $\omega_c$ la fuga se reduce aproximadamente a la mitad, pero la ganancia de ruido sube $6~[dB]$ y la atenuación en $\pi/T$ empeora otros $6~[dB]$. Se mantuvo $\omega_c=40~[rad/s]$ porque:
+\begin{itemize}
+\item Deja pasar la perturbación casi sin cambios ($|C(j\omega_d)|=0.997$, con un desfase de $-4.5^{\circ}$). La fuga es del $7.8$\,\%, frente al $15.5$\,\% con $\omega_c=20$ y el $30$\,\% con $\omega_c=10$.
+\item Está unas $4.6$ veces por encima del polo más rápido de $A_m$ ($40/8.71\approx 4.6$). Este margen es menor que en el péndulo simple, ya que el modelo de referencia del péndulo doble es más rápido.
+\item Gracias a que $c_m^{T}b_m=24.44$ es mucho mayor que en el péndulo simple, la ganancia de alta frecuencia de $C(s)/M(s)$ es solo $1.64$ ($4.3~[dB]$).
+\end{itemize}
+Subir a $\omega_c=80~[rad/s]$ reduciría la fuga al $3.9$\,\%, a costa de duplicar la ganancia de ruido de $C(s)/M(s)$ y perder $6~[dB]$ de atenuación en $\pi/T$. Por último, con $\omega_c=40~[rad/s]$ se obtiene $\|G\|_{\mathcal{L}_1}=39.38$, por lo que la condición de estabilidad se cumple para incertidumbres con $L<1/39.38\approx 0.025$.
+\newpage
+\subsection{Ley de adaptación}\label{sec:adaptation_law_dp}
+El cálculo de la ganancia de la ley de adaptación se realizó en Matlab siguiendo el mismo algoritmo~\ref{alg:l1_gain} empleado en el péndulo simple. Con $A_m$ y $C_m=K$ de la sección~\ref{sec:control_law_dp}, $Q=I$ y $T=2~[ms]$ se obtiene
+\begin{equation}\label{eq:g_value_dp}
+    g = \begin{bmatrix} -0.05374 & -13.5833 & 0.52998 & 18.3630 & -0.03452 & 3.75194 \end{bmatrix}.
+\end{equation}
+
+\subsection{Resultados}
+Antes de analizar el controlador adaptativo, se comprobó qué ocurre con el \textbf{LQR} de la ecuación~\eqref{eq:K_dp} actuando solo. Congelando la masa, el lazo $A-BK$ pierde la estabilidad para $m_2>0.68~[kg]$, valor que el perfil de la ecuación~\eqref{eq:control-mass-dp} alcanza en $t\approx6~[s]$. En simulación, sin la acción adaptativa el péndulo cae en $t\approx9~[s]$ ($\Delta m\approx1~[kg]$).
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.85\linewidth]{AdaptiveController/DoublePendulumAdaptive/forces.eps}
+    \caption{Fuerzas de entrada en el carro con péndulo doble invertido.}
+    \label{fig:forces_adaptive_dp}
+\end{figure}
+
+\begin{figure}[!h]
+    \centering
+\includegraphics[width=0.75\linewidth]{AdaptiveController/DoublePendulumAdaptive/x_theta.eps}
+    \caption{Posición del carro $x_c$ y ángulos de los péndulos $\theta_1$ y $\theta_2$.}
+    \label{fig:x_theta_adaptive_dp}
+\end{figure}
+Con el controlador \textbf{L1} el sistema se mantiene estable durante todo el cambio de masa. La figura~\ref{fig:forces_adaptive_dp} muestra que la señal adaptativa $u_{ad}$ asume la mayor parte del esfuerzo para contrarrestar la perturbación, mientras que $u_{LQR}$ permanece dentro de $\pm6~[N]$ tras el transitorio inicial. La figura~\ref{fig:x_theta_adaptive_dp} muestra que, tras el transitorio inicial, el carro se mantiene dentro de $\pm3~[cm]$ y los ángulos dentro de $\pm0.025~[rad]$ ($\theta_1$) y $\pm0.013~[rad]$ ($\theta_2$), incluso con $m_2=1.7~[kg]$. Tras el cambio de masa se aprecia un ligero aumento de las oscilaciones de alta frecuencia en $\theta_1$, pero sin pérdida de estabilidad.

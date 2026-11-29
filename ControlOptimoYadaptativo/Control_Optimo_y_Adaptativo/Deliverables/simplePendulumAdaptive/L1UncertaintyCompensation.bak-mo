@@ -1,0 +1,25 @@
+within simplePendulumAdaptive;
+
+model L1UncertaintyCompensation 
+
+
+  parameter Real lambda = 10 "Pole that keeps cm'*e = 0 against numerical drift [1/s]";
+  Modelica.Blocks.Interfaces.RealInput sigmaHat[4] "Adaptive parameters" annotation(Placement(visible = true, iconTransformation(origin = {-110, 0}, extent = {{-10, -10}, {10, 10}}, rotation = 0)));
+  Modelica.Blocks.Interfaces.RealOutput eta "Uncertainty seen at the input [N]" annotation(Placement(visible = true, iconTransformation(origin = {110, 0}, extent = {{-10, -10}, {10, 10}}, rotation = 0)));
+  Real e[4](each start = 0, each fixed = true) "State of the realization";
+  parameter Real cmbm = cm*bm;
+  
+equation
+  // cm'*(sI - Am)^-1*(bm*eta - sigmaHat) = 0, realized with cm'*e = 0
+  eta = (cm*sigmaHat - cm*(Am*e) - lambda*(cm*e))/cmbm;
+  der(e) = Am*e + bm*eta - sigmaHat;
+annotation(
+    Icon(graphics = {
+      Rectangle(extent = {{-100, 100}, {100, -100}}, lineColor = {0, 0, 127}, fillColor = {255, 255, 255}, fillPattern = FillPattern.Solid),
+      Line(points = {{-70, 0}, {70, 0}}),
+      Text(extent = {{-80, 40}, {80, 10}}, textString = "cm'(sI-Am)^-1"),
+      Text(extent = {{-80, -10}, {80, -40}}, textString = "cm'(sI-Am)^-1 bm"),
+      Text(extent = {{-95, -60}, {-20, -80}}, textString = "sigmaHat", horizontalAlignment = TextAlignment.Left),
+      Text(extent = {{40, -60}, {95, -80}}, textString = "eta", horizontalAlignment = TextAlignment.Right),
+      Text(extent = {{-100, 140}, {100, 105}}, textString = "%name", textColor = {0, 0, 255})}));
+end L1UncertaintyCompensation;

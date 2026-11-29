@@ -1,0 +1,12 @@
+\section{Péndulo doble con control adaptativo}
+Para esta sección se implementó un controlador \textbf{L1} sobre el carro con péndulo doble invertido, siguiendo el mismo procedimiento 
+que en el péndulo simple. Se mantuvo la función de perturbación sinusoidal con ruido gaussiano del péndulo doble con \textbf{LQR} ($A=5~[N]$, $f=0.5~[Hz]$, $\sigma=5~[N]$). 
+Para el diseño adaptativo se tomaron los parámetros del modelo \texttt{penduloDobleInvertido} de 
+Modelica: $M_c=2~[kg]$, $m_1=0.2~[kg]$, $m_{2,0}=0.2~[kg]$, $l_1=l_2=0.6~[m]$, $b=0.1~[N\,s/m]$ y $g=9.81~[m/s^{2}]$. Las condiciones iniciales son $\mathbf{x}_0=[0,\ 0,\ 0,\ 0,\ 0,\ 0]^{T}$. Finalmente, el predictor de estado se definió para 
+seguir la linealización del péndulo doble estabilizado por el controlador \textbf{LQR} de la ecuación~\eqref{eq:K-lqr-double-pendulum}. El algoritmo \textbf{L1} utilizado es el mismo descrito para el péndulo simple en la figura~\ref{fig:diagramaL1}.
+\input{AdaptiveController/DoublePendulumAdaptive/sections/01_cambio_masa}
+\input{AdaptiveController/DoublePendulumAdaptive/sections/02_predictor}
+\input{AdaptiveController/DoublePendulumAdaptive/sections/03_ley_control}
+\input{AdaptiveController/DoublePendulumAdaptive/sections/04_ancho_banda}
+\input{AdaptiveController/DoublePendulumAdaptive/sections/05_ley_adaptacion}
+\input{AdaptiveController/DoublePendulumAdaptive/sections/06_resultados}

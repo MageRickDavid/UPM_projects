@@ -1,0 +1,976 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{l1blue}{RGB}{29,78,216}
+\definecolor{lqrred}{RGB}{154,52,18}
+\definecolor{codebg}{RGB}{246,246,246}
+
+\lstdefinelanguage{Modelica}{
+  morekeywords={model,block,end,equation,connect,parameter,import,within,annotation,extends,der},
+  sensitive=true, morecomment=[l]{//}, morestring=[b]"}
+\lstset{language=Modelica,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},
+  keywordstyle=\color{l1blue}\bfseries,commentstyle=\color{gray}\itshape,frame=single,
+  rulecolor=\color{gray!40},columns=fullflexible,breaklines=true,xleftmargin=4pt,xrightmargin=4pt}
+
+\newcommand{\vect}[1]{\boldsymbol{#1}}
+\newcommand{\T}{^{\top}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\sigm}{\hat\sigma_m} % matched-equivalent estimate (input-side force)
+
+\title{$\mathcal{L}_1$ Adaptive Controller for the Inverted Pendulum\\ with Variable Length\\[4pt]
+\large Block design and connection guide (package \texttt{simplePendulumAdaptive})}
+\author{Control \'Optimo y Adaptativo}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The fixed-gain LQR in \texttt{simulation.mo} stabilizes the cart--pendulum for the nominal
+length $l_0=2$\,m, but the length trajectory raises the length to $l=4$\,m, and the closed
+loop becomes unstable when $l\gtrsim3.3$\,m. This document designs an $\mathcal{L}_1$
+adaptive augmentation of that LQR. The $\mathcal L_1$ loop uses the LQR force itself as its
+output, $y=K\vect x$ (that is, $c_m=K\T$). Among the candidates tested, it is the only output for
+which the inverted transfer function $M(s)$ is minimum phase \emph{and} the loop stays stable
+for every length between 2 and 4\,m (Section~\ref{sec:cm}). The document follows the notation of the course slides
+(\emph{5.~Control L1}, ``Generalizaci\'on: control $\mathcal{L}_1$''), describes the Modelica
+blocks that were added to the package, and shows \emph{how to connect them}. The blocks are
+not connected in any \texttt{.mo} file, and \texttt{simulation.mo} is unchanged.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Why the LQR alone is not enough}
+%=====================================================================
+The plant (\texttt{penduloInvertido}) is
+\begin{align*}
+(m+M)\ddot x - l m\cos\theta\,\ddot\theta + l m \sin\theta\,\dot\theta^2 &= F - b\dot x,\\
+g\sin\theta + \cos\theta\,\ddot x - l\,\ddot\theta &= 0,
+\end{align*}
+with $m=2$, $M=5$, $b=1$, $g=9.81$ and $l=l_0+\Delta l(t)$, $l_0=2$\,m. With the state
+$\vect x=[x,\ \dot x,\ \theta,\ \dot\theta]\T$, the linearization at $\theta=0$ is
+\begin{equation}
+\dot{\vect x} = A(l)\vect x + \vect b(l)F,\qquad
+A(l)=\begin{bmatrix}0&1&0&0\\0&-\frac{b}{M}&\frac{mg}{M}&0\\0&0&0&1\\0&-\frac{b}{Ml}&\frac{(M+m)g}{Ml}&0\end{bmatrix},\quad
+\vect b(l)=\begin{bmatrix}0\\ \frac1M\\ 0\\ \frac1{Ml}\end{bmatrix}.
+\label{eq:lin}
+\end{equation}
+The LQR block applies $F_{LQR}=-K\vect x$ with the row vector
+\[K=[-10,\ -15.8194,\ 252.8571,\ 64.3126]\in\mathbb R^{1\times4}.\] Table~\ref{tab:eig} lists the dominant
+closed-loop poles of $A(l)-\vect b(l)K$ for several lengths:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{ccc}
+\toprule
+$l$ [m] & dominant poles of $A(l)-\vect b(l)K$ & stable? \\
+\midrule
+2 (nominal) & $-1.26\pm3.42j$ & yes \\
+3 & $-0.15\pm3.04j$ & yes (barely) \\
+4 & $+0.40\pm2.69j$ & \textbf{no} \\
+\bottomrule
+\end{tabular}
+\caption{The fixed LQR loses stability as the pendulum gets longer.}
+\label{tab:eig}
+\end{table}
+
+In \texttt{simulation.mo} ($\Delta l: 0\to2$\,m in 60\,s, plus the disturbance) the
+pendulum falls at $t\approx 51$\,s (Section~\ref{sec:results}).
+
+\paragraph{Why the uncertainty is \emph{unmatched}.}\label{sec:why}
+The length appears only in the $\ddot\theta$ row:
+$\ddot\theta = (g\theta+\ddot x)/l$. Therefore
+$A(l)-A(l_0)$ and $\vect b(l)-\vect b(l_0)$ are both parallel to
+$\vect e_4=[0,0,0,1]\T$, which is \emph{not} in the span of $\vect b_m$. A
+compensator that only cancels the matched part
+($u=-C(s)\,\vect b_m\T\hat{\vect\sigma}/\|\vect b_m\|^2$) only delays the failure
+(in a Python test with the same disturbance statistics, by about 5\,s: from $46.6$\,s to $52.0$\,s). The course control law, which inverts
+$M(s)=c_m\T(s\mathbb I-A_m)^{-1}\vect b_m$, handles the unmatched part, so we use it with the
+output $c_m=K\T$ justified in Section~\ref{sec:cm}.
+
+%=====================================================================
+\section{$\mathcal L_1$ formulation (course notation)}
+%=====================================================================
+\paragraph{Notation.} All vectors are \emph{column} vectors. The dimensions used in the whole
+document are
+\[
+\vect x,\hat{\vect x},\tilde{\vect x}\in\mathbb R^{4\times1},\quad
+K\in\mathbb R^{1\times4}\ (\text{row}),\quad
+\vect b_m\in\mathbb R^{4\times1},\quad
+c_m\in\mathbb R^{4\times1},\quad
+A_m,P,Q,\Lambda\in\mathbb R^{4\times4},\quad
+\hat{\vect\sigma}\in\mathbb R^{4\times1},
+\]
+so that $K\vect x$, $c_m\T\vect x$ and $u$ are scalars. A tilde always means
+\emph{predicted minus real}: $\tilde{\vect x}=\hat{\vect x}-\vect x$ and
+$\tilde y=\hat y-y$. $T$ is the adaptation sampling period, $i=0,1,2,\dots$ is the sample
+index, and $\one_1=[1,0,0,0]\T$.
+
+\subsection{Reference model}
+The LQR stays in the loop as the baseline controller. The $\mathcal L_1$ signal
+$u(t)$ is \emph{added} to it, so the force applied to the cart is
+\begin{equation}
+F(t) = \underbrace{-K\vect x(t)}_{\texttt{LQRController}} + \underbrace{u(t)}_{\mathcal L_1} + d(t).
+\end{equation}
+The desired behaviour is the nominal LQR closed loop:
+\begin{equation}
+A_m = A(l_0)-\vect b(l_0)K,\qquad \vect b_m=\vect b(l_0).
+\end{equation}
+Substituting $F$ into the plant and adding and subtracting the nominal model gives
+\begin{equation}
+\dot{\vect x}(t)=A_m\vect x(t)+\vect b_m u(t)+\vect\sigma(t),\qquad y(t)=c_m\T\vect x(t),
+\label{eq:plantL1}
+\end{equation}
+where $\vect\sigma(t)\in\mathbb R^{4}$ collects \emph{everything} that is not in the
+nominal model: the length change, the nonlinearities and the disturbance $d$. The slides
+write $\vect b_m\big(u+\sigma\big)$ with a scalar $\sigma$. That is the special case
+$\vect\sigma=\vect b_m\sigma$ (matched uncertainty). In our plant, part of $\vect\sigma$ is
+not along $\vect b_m$ (Section~\ref{sec:why}), and this is why the predictor estimates a
+full vector $\hat{\vect\sigma}\in\mathbb R^4$, as the slides also do.
+
+\subsection{Choice of the output: $c_m=K\T$}\label{sec:cm}
+In the slides the output $y$ is given by the problem. Here the four states are measured, so
+the scalar output $y=c_m\T\vect x$ is a \textbf{design choice}. We use
+\begin{equation}
+\boxed{\,c_m=K\T\quad\Longrightarrow\quad y=K\vect x=-F_{LQR}\,}
+\end{equation}
+that is, the $\mathcal L_1$ loop protects the LQR force itself. The reasons are as follows.
+
+\paragraph{What $c_m$ does.} The control law (Section~\ref{sec:ctrl}) divides by
+\[
+M(s)=c_m\T(s\mathbb I-A_m)^{-1}\vect b_m ,
+\]
+and it cancels the effect of $\hat{\vect\sigma}$ \emph{only on $y$}. With one force, the
+uncertainty cannot be cancelled on all four states at once. This is why $c_m=\mathbb I$ is not
+possible: $(s\mathbb I-A_m)^{-1}\vect b_m$ is a $4\times1$ transfer matrix and has no
+inverse. The directions that $y$ does not see are left to the internal (zero) dynamics.
+So $c_m$ must satisfy:
+\begin{enumerate}
+\item[(C1)] $c_m\T\vect b_m\neq0$. The relative degree of $M(s)$ is then $d_r=1$, and the
+  first-order $C(s)$ makes $C(s)/M(s)$ proper.
+\item[(C2)] $M(s)$ is \textbf{minimum phase}. Dividing by $M(s)$ turns its zeros into poles,
+  so a zero with $\mathrm{Re}>0$ becomes an unstable mode of the controller.
+\item[(C3)] The complete loop (plant with length $l$, LQR, predictor, adaptation and
+  $C(s)$) is stable for every $l\in[2,4]$\,m. This cannot be read from $M(s)$, because
+  $M(s)$ only contains the nominal model. It is checked with the frozen-length closed loop
+  and with the simulation.
+\end{enumerate}
+
+\paragraph{$M(s)$ for $c_m=K\T$.}
+\[
+M(s)=\frac{3.267\,s^3+23.29\,s^2+15.52\,s+9.81}{s^4+3.467\,s^3+16.42\,s^2+14.54\,s+9.81}.
+\]
+\begin{itemize}
+\item (C1): the leading coefficient of the numerator is $c_m\T\vect b_m=3.267\neq0$.
+\item (C2): the zeros are $-6.46$ and $-0.33\pm0.60j$, all stable.
+\item The poles are the eigenvalues of $A_m$, the LQR closed-loop poles. They are the same for
+  any $c_m$, so they say nothing about the choice.
+\item Also $M(0)=1$: in steady state, $u$ acts on $y$ with unit gain.
+\end{itemize}
+
+\paragraph{Comparison with other candidates.}
+Table~\ref{tab:cm} applies (C1)--(C3) to several natural choices. For (C3) it gives the
+largest real part of the poles of the complete linear loop with the length frozen at $l$
+($\omega_c=40$\,rad/s). A negative value means stable.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lcccccc}
+\toprule
+$c_m\T\vect x$ & (C1) $c_m\T\vect b_m$ & (C2) zeros of $M(s)$ & $l=2$ & $l=3$ & $l=3.5$ & $l=4$\\
+\midrule
+$\dot x$ & $0.20$ & $\pm2.21,\ 0$ & $+2.21$ & $+1.82$ & $+1.69$ & $+1.58$\\
+$\dot\theta$ & $0.10$ & $0,\ 0,\ 0$ & $0.00$ & $0.00$ & $0.00$ & $0.00$\\
+$\theta+\dot\theta$ & $0.10$ & $-1,\ 0,\ 0$ & $0.00$ & $0.00$ & $0.00$ & $0.00$\\
+$[1,1,1,1]\,\vect x$ & $0.30$ & $\pm1.81,\ -1$ & $+1.81$ & $+1.57$ & $+1.49$ & $+1.41$\\
+$\vect b_m\T P\,\vect x$ & $0.026$ & $-0.40,\ -1.05\pm1.93j$ & $-0.40$ & $-0.40$ & $+0.13$ & $+3.14$\\
+$\mathbf{K\vect x}$ & $\mathbf{3.27}$ & $\mathbf{-6.46,\ -0.33\pm0.60j}$ & $\mathbf{-0.33}$ & $\mathbf{-0.35}$ & $\mathbf{-0.36}$ & $\mathbf{-0.37}$\\
+\bottomrule
+\end{tabular}
+\caption{Output candidates. $\dot x$ and $[1,1,1,1]$ have a zero in the right half-plane
+(they fail C2). $\dot\theta$ and $\theta+\dot\theta$ have zeros at the origin, so the inverse
+contains integrators (marginal stability). $\vect b_m\T P$ passes C1 and C2 but fails C3 for
+$l\ge3.5$\,m. Only $K\vect x$ passes all three.}
+\label{tab:cm}
+\end{table}
+
+\paragraph{Interpretation.} $K\vect x$ combines the four states with the weights that the
+LQR found optimal. An arbitrary combination such as $[1,1,1,1]$ adds metres, m/s, rad and
+rad/s with equal weights, which has no physical meaning. Keeping $y=K\vect x$ at its
+nominal behaviour means that the LQR keeps seeing the plant it was designed for. Note
+that $c_m=K\T$ was chosen by comparing candidates, not by a general theorem. For another
+plant or another $K$, conditions (C1)--(C3) must be checked again.
+
+\subsection{State predictor and error dynamics}
+From the slides (``Control adaptativo por reglamentaci\'on''):
+\begin{equation}
+\dot{\hat{\vect x}}(t) = A_m\hat{\vect x}(t)+\vect b_m u(t)+\hat{\vect\sigma}(t),\qquad
+\hat y(t)=c_m\T\hat{\vect x}(t),\qquad \hat{\vect x}(0)=\hat{\vect x}_0 .
+\end{equation}
+Subtracting \eqref{eq:plantL1}, the prediction error
+$\tilde{\vect x}=\hat{\vect x}-\vect x$ satisfies
+\begin{equation}
+\dot{\tilde{\vect x}}(t)=A_m\tilde{\vect x}(t)+\hat{\vect\sigma}(t)-\vect\sigma(t),
+\qquad \tilde y(t)=c_m\T\tilde{\vect x}(t).
+\label{eq:err}
+\end{equation}
+The control $u$ cancels out of \eqref{eq:err}: the error only depends on how well
+$\hat{\vect\sigma}$ matches $\vect\sigma$, whatever the control law is. Only the scalar
+$\tilde y$ is used by the adaptation law, as in the slides.
+
+\subsection{Adaptation law: worked example}\label{sec:adapt}
+The law of the slides (``Desarrollo de la soluci\'on'') is
+\begin{equation}
+\hat{\vect\sigma}(t)=\hat{\vect\sigma}(iT),\ t\in[iT,(i+1)T),\qquad
+\hat{\vect\sigma}(iT)=-\Phi^{-1}(T)\,\mu(iT),\qquad i=0,1,2,\dots
+\label{eq:law}
+\end{equation}
+\begin{equation}
+\mu(iT)=e^{\Lambda A_m\Lambda^{-1}T}\,\one_1\,\tilde y(iT),\qquad
+\Phi(T)=\int_0^T e^{\Lambda A_m\Lambda^{-1}(T-\tau)}\Lambda\,d\tau,
+\label{eq:muphi}
+\end{equation}
+\begin{equation}
+\Lambda=\begin{bmatrix}c_m\T\\ D\sqrt P\end{bmatrix},\qquad
+A_m\T P+PA_m=-Q,\ Q>0,\qquad
+D\big(c_m\T(\sqrt P)^{-1}\big)\T=0 .
+\label{eq:Lambda}
+\end{equation}
+(The slide writes $A_M\T$ in the Lyapunov equation. This is a typo for $A_m\T$.)
+Everything in \eqref{eq:law}--\eqref{eq:Lambda} is constant except $\tilde y(iT)$. So
+Steps~0--6 below are done \textbf{once, offline}, and at run time only Steps~7--8 are
+repeated. All the numbers were produced by the script
+\texttt{doc/adaptation\_worked\_example.py}.
+
+\paragraph{Step 0: inputs.} From the nominal model and the LQR:
+\[
+A_m=A(l_0)-\vect b_mK=\begin{bmatrix}0&1&0&0\\2&2.9639&-46.6474&-12.8625\\0&0&0&1\\1&1.4819&-18.4187&-6.4313\end{bmatrix},
+\]
+\[
+\vect b_m=\begin{bmatrix}0\\0.2\\0\\0.1\end{bmatrix},\quad
+c_m=K\T=\begin{bmatrix}-10\\-15.8194\\252.8571\\64.3126\end{bmatrix},
+\]
+with eigenvalues of $A_m$ equal to $-1.256\pm3.421j$ and $-0.478\pm0.715j$ (stable). We choose
+$T=0.002$\,s and $Q=\mathbb I_4$ (any symmetric positive definite $Q$ is valid).
+
+\paragraph{Step 1: $P$ from the Lyapunov equation.}
+$A_m\T P+PA_m=-Q$ is a \emph{linear} equation in the entries of $P$. It is solved with
+\texttt{scipy.linalg.solve\_continuous\_lyapunov(Am.T,-Q)} in Python, or with
+\texttt{Modelica.Math.Matrices.continuousLyapunov(Am,-Q)} in Modelica:
+\[
+P=\begin{bmatrix}2.2194&1.6909&-8.7331&-3.8819\\1.6909&3.0002&-13.8028&-7.4789\\-8.7331&-13.8028&75.7109&34.9842\\-3.8819&-7.4789&34.9842&20.4752\end{bmatrix},
+\qquad \operatorname{eig}(P)=\{0.17,\ 1.20,\ 3.71,\ 96.33\}>0 .
+\]
+
+\paragraph{Step 2: $\sqrt P$.}
+$P$ is symmetric, so it can be diagonalized as $P=V\operatorname{diag}(\lambda_i)V\T$
+with $V$ orthogonal. Then $\sqrt P=V\operatorname{diag}(\sqrt{\lambda_i})V\T$:
+\[
+\sqrt P=\begin{bmatrix}1.1879&0.2124&-0.8298&-0.2733\\0.2124&0.7473&-1.2348&-0.9338\\-0.8298&-1.2348&8.0422&2.9701\\-0.2733&-0.9338&2.9701&3.2722\end{bmatrix}
+\qquad(\sqrt P\sqrt P=P \text{ to } 10^{-13}).
+\]
+
+\paragraph{Step 3: $D$.}
+Let
+\[\vect v=(\sqrt P)^{-1}c_m=[12.14,\ 34.23,\ 40.18,\ -6.03]\T.\]
+The condition
+$D\big(c_m\T(\sqrt P)^{-1}\big)\T=D\vect v=0$ says that \textbf{every row of $D$ is
+perpendicular to $\vect v$}. $D$ has three rows, so we take an orthonormal basis of the
+3-dimensional space perpendicular to $\vect v$ (\texttt{null\_space} or the SVD of $\vect v\T$):
+\[
+D=\begin{bmatrix}-0.6282&0.6773&-0.3788&0.0568\\-0.7373&-0.3788&0.5555&0.0667\\0.1107&0.0568&0.0667&0.9900\end{bmatrix},
+\qquad D\vect v\approx\vect 0\ (10^{-14}),\quad DD\T=\mathbb I_3 .
+\]
+
+\paragraph{Step 4: $\Lambda$.}
+Stack the row $c_m\T$ on top of the $3\times4$ matrix $D\sqrt P$:
+\[
+\Lambda=\begin{bmatrix}c_m\T\\ D\sqrt P\end{bmatrix}
+=\begin{bmatrix}-10.00&-15.82&252.86&64.31\\-0.30&0.79&-3.19&-1.40\\-1.44&-1.19&5.74&2.42\\-0.18&-0.94&3.31&3.35\end{bmatrix}.
+\]
+The new coordinates are $\vect\zeta=\Lambda\tilde{\vect x}$. The first one is
+$\zeta_1=c_m\T\tilde{\vect x}=\tilde y$, the only one we measure. The choice $D\sqrt P$
+(rather than any other completion) makes $\Lambda$ invertible and splits the Lyapunov function
+as $\tilde{\vect x}\T P\tilde{\vect x}=\tilde y^2/\|\vect v\|^2+\|D\sqrt P\tilde{\vect x}\|^2$.
+This separates the measured part from the neglected part, which the stability proof of the
+method needs.
+
+\paragraph{Step 5: $\bar A=\Lambda A_m\Lambda^{-1}$ and $e^{\bar AT}$.}
+$\bar A$ is $A_m$ written in the coordinates $\vect\zeta$, and it has the same eigenvalues
+$-1.256\pm3.421j$, $-0.478\pm0.715j$. Its matrix exponential is computed with \texttt{expm}
+(Python/MATLAB) or \texttt{Modelica.Math.Matrices.exp(Abar,T)}:
+\[
+e^{\bar AT}=\begin{bmatrix}
+0.99784&0.15383&-0.08783&0.19371\\
+-0.00013&0.99662&0.00174&-0.00268\\
+0.00007&-0.00047&0.99928&0.00232\\
+-0.00010&0.00023&-0.00132&0.99927\end{bmatrix}.
+\]
+
+\paragraph{Step 6: solving the integral $\Phi(T)$.}
+\begin{enumerate}
+\item $\Lambda$ does not depend on $\tau$, so it comes out of the integral:
+  $\displaystyle\Phi(T)=\Big(\int_0^Te^{\bar A(T-\tau)}d\tau\Big)\Lambda$.
+\item Change of variable $s=T-\tau$, $ds=-d\tau$. The limits $\tau=0\to s=T$ and
+  $\tau=T\to s=0$ swap, which cancels the minus sign:
+  $\displaystyle\int_0^Te^{\bar A(T-\tau)}d\tau=\int_0^Te^{\bar As}ds$.
+\item Integrate as in the scalar case, $\int_0^Te^{as}ds=(e^{aT}-1)/a$. For matrices,
+  $\frac{d}{ds}e^{\bar As}=\bar Ae^{\bar As}$, hence
+  $\displaystyle\int_0^Te^{\bar As}ds=\bar A^{-1}\big(e^{\bar AT}-\mathbb I\big)$.
+  $\bar A^{-1}$ exists because $A_m$ is stable (no eigenvalue at $0$).
+\end{enumerate}
+Therefore
+\begin{equation}
+\boxed{\ \Phi(T)=\bar A^{-1}\big(e^{\bar AT}-\mathbb I\big)\Lambda\ }
+=\begin{bmatrix}
+-0.01993&-0.03156&0.50482&0.12871\\
+-0.00061&0.00157&-0.00641&-0.00281\\
+-0.00287&-0.00238&0.01151&0.00486\\
+-0.00036&-0.00188&0.00659&0.00670\end{bmatrix}.
+\label{eq:phiclosed}
+\end{equation}
+\emph{Checks.}
+\begin{itemize}
+\item The closed form agrees to $10^{-14}$ with brute-force numerical integration of
+  $e^{\bar A(T-\tau)}\Lambda$.
+\item It also agrees with a method that needs no inverse: $\Phi(T)$ is the upper-right
+  $4\times4$ block of $\exp\!\Big(\begin{bmatrix}\bar A&\Lambda\\0&0\end{bmatrix}T\Big)$.
+  This is how \texttt{c2d} discretizes a system.
+\item For small $T$, $e^{\bar AT}\approx\mathbb I+\bar AT$ gives $\Phi(T)\approx T\Lambda$.
+  The first row of $T\Lambda$,
+  \[[-0.0200,\ -0.0316,\ 0.5057,\ 0.1286],\]
+  is almost the first row of \eqref{eq:phiclosed}.
+\end{itemize}
+
+\paragraph{Step 7: computing $\mu(iT)$ (online).}
+$\one_1=[1,0,0,0]\T$, so $\one_1\tilde y(iT)=[\tilde y(iT),0,0,0]\T$. Multiplying
+$e^{\bar AT}$ by this vector simply selects its \textbf{first column} times $\tilde y$:
+\[
+\mu(iT)=e^{\bar AT}\one_1\tilde y(iT)=\tilde y(iT)\begin{bmatrix}0.99784\\-0.000133\\0.000065\\-0.000099\end{bmatrix}.
+\]
+Example: if at some sample $\tilde y(iT)=\hat y-y=0.1$, then
+$\mu=[0.0998,\ -1.3\cdot10^{-5},\ 6.5\cdot10^{-6},\ -9.9\cdot10^{-6}]\T$.
+
+\paragraph{Step 8: computing $\hat{\vect\sigma}(iT)$ (online).}
+$\hat{\vect\sigma}(iT)=-\Phi^{-1}(T)\mu(iT)$ is the solution of the $4\times4$ linear
+system $\Phi(T)\hat{\vect\sigma}=-\mu(iT)$. For $\tilde y=0.1$:
+$\hat{\vect\sigma}=[-0.146,\ -1.293,\ -0.254,\ -0.119]\T$.
+Since $\mu$ is proportional to $\tilde y$, the whole law reduces to a constant gain vector:
+\begin{equation}
+\hat{\vect\sigma}(iT)=\vect g\,\tilde y(iT),\qquad
+\vect g=-\Phi^{-1}(T)\,\big(\text{first column of }e^{\bar AT}\big)
+=\begin{bmatrix}-1.459\\-12.933\\-2.539\\-1.190\end{bmatrix}.
+\end{equation}
+At run time, the adaptation is therefore one multiplication per sample.
+
+\paragraph{Step 9: what the law does.}
+\begin{itemize}
+\item \textbf{One-period test.} We took a prediction error with $\tilde y=0.1$ and
+  $D\sqrt P\tilde{\vect x}=\vect 0$, i.e.\ $\tilde{\vect x}(iT)=\Lambda^{-1}[0.1,0,0,0]\T=[0.0003,\ 0.0026,\ 0.0005,\ 0.0002]\T$,
+  with no true uncertainty. Integrating the error dynamics \eqref{eq:err} for one period
+  with the $\hat{\vect\sigma}$ of Step~8 gives $\tilde{\vect x}((i+1)T)\approx10^{-16}$.
+\item \textbf{Meaning of $\mu$ and $\Phi$.} $e^{\bar AT}\vect\zeta(iT)$ (hence $\mu$) is
+  where the error would drift by itself in one period. $\Phi(T)\hat{\vect\sigma}$ is how far a
+  constant $\hat{\vect\sigma}$ pushes it in the same period. The law makes the push equal and
+  opposite to the drift, so the predictor catches up with the plant at every sample.
+\item \textbf{Fast adaptation.} Since $\Phi(T)\approx T\Lambda$, the gain grows like $1/T$
+  ($\vect g\approx-\frac1T\Lambda^{-1}\one_1$). It does not cost robustness, because
+  $\hat{\vect\sigma}$ only reaches the plant through the low-pass filter $C(s)$
+  (slides, ``Margen de fase'').
+\end{itemize}
+
+The complete procedure is summarized below.
+
+\begin{tcolorbox}[colback=l1blue!3,colframe=l1blue!60,title={Piecewise-constant $\mathcal L_1$ adaptation (slides: ``Algoritmo'')},fonttitle=\bfseries\small,fontupper=\small]
+\textbf{Initialization (offline, once).}
+\begin{enumerate}
+\item Build $A_m=A(l_0)-\vect b_mK$, $\vect b_m$ and $c_m=K\T$. Choose $C(s)$, $T$ and $Q$.
+\item Solve $A_m\T P+PA_m=-Q$ and compute $\sqrt P$.
+\item Compute $D$ (rows orthonormal and orthogonal to $(\sqrt P)^{-1}c_m$) and $\Lambda$ from \eqref{eq:Lambda}.
+\item Compute $\bar A=\Lambda A_m\Lambda^{-1}$, $e^{\bar AT}$, $\Phi(T)$ and $\vect g=-\Phi^{-1}(T)e^{\bar AT}\one_1$.
+\end{enumerate}
+\textbf{Online (every sample $t=iT$).}
+\begin{enumerate}
+\setcounter{enumi}{4}
+\item Initial conditions: $\hat{\vect x}(0)=\hat{\vect x}_0$, $\hat{\vect\sigma}=\vect 0$, $i=0$.
+\item Measure $y(iT)=c_m\T\vect x(iT)$, read $\hat y(iT)=c_m\T\hat{\vect x}(iT)$ and form $\tilde y(iT)=\hat y(iT)-y(iT)$.
+\item Compute $\mu(iT)=e^{\bar AT}\one_1\tilde y(iT)$ and the new estimate $\hat{\vect\sigma}(iT)=-\Phi^{-1}(T)\mu(iT)=\vect g\,\tilde y(iT)$.
+\item Hold $\hat{\vect\sigma}$ constant and integrate the predictor and the control law (Section~\ref{sec:ctrl}) over $[iT,(i+1)T)$.
+\item Set $i\leftarrow i+1$ and go back to step 6.
+\end{enumerate}
+\end{tcolorbox}
+
+\paragraph{Implementation in the package.}
+\begin{itemize}
+\item \textbf{Steps 2--4:} the function \texttt{L1PiecewiseConstantGain} computes them when the
+  model is translated. $\sqrt P$ comes from the SVD of $P$ (symmetric, positive definite). $D$ is
+  made of the last three right singular vectors of the row $\big((\sqrt P)^{-1}c_m\big)\T$, so it
+  is orthonormal and satisfies \eqref{eq:Lambda}.
+\item \textbf{Steps 6--7:} \texttt{L1AdaptationLaw} implements them in a
+  \texttt{when sample(0,T)} clause. The result is stored in a discrete variable, so it is
+  held between samples (step 8).
+\item \textbf{Integration:} \texttt{L1StatePredictor} integrates the predictor continuously.
+\end{itemize}
+
+\subsection{Control law: worked example}\label{sec:ctrl}
+From the slides (``Dise\~no de la ley de control''):
+\begin{equation}
+u(s)=C(s)r(s)-\frac{C(s)}{M(s)}\,c_m\T(s\mathbb I-A_m)^{-1}\hat{\vect\sigma}(s),
+\qquad M(s)=c_m\T(s\mathbb I-A_m)^{-1}\vect b_m,\qquad C(s)=\frac{\omega_c}{s+\omega_c} .
+\label{eq:ctrl}
+\end{equation}
+We regulate to the origin, so $r=0$. Taking $C(s)$ out as a common factor in \eqref{eq:ctrl},
+the law is implemented as two blocks in series:
+\begin{equation}
+\underbrace{\sigm(s)=\frac{c_m\T(s\mathbb I-A_m)^{-1}\hat{\vect\sigma}(s)}{M(s)}}_{\texttt{L1UncertaintyCompensation}},
+\qquad
+\underbrace{u(s)=C(s)\big(r(s)-\sigm(s)\big)}_{\texttt{L1LowPassFilter}} .
+\label{eq:split}
+\end{equation}
+Substituting the first expression in the second gives \eqref{eq:ctrl} back exactly; no new
+quantity is introduced, only a name for an intermediate signal.
+
+\textbf{Meaning of $\sigm$.} In the predictor of the slides,
+$\hat y(s)=M(s)u(s)+c_m\T(s\mathbb I-A_m)^{-1}\hat{\vect\sigma}(s)$, the estimate
+$\hat{\vect\sigma}$ acts on all four state equations, while the controller has only one input,
+the force. $\sigm$ is the \emph{matched-equivalent} estimate: the single force, entering
+through $\vect b_m$ like $u$, that has the same effect on $\hat y$ as $\hat{\vect\sigma}$,
+i.e.\ $M(s)\sigm(s)=c_m\T(s\mathbb I-A_m)^{-1}\hat{\vect\sigma}(s)$. Then $u\approx-\sigm$ cancels
+that effect, but only at the frequencies that $C(s)$ lets through.
+The numbers below come from the script \texttt{doc/control\_law\_worked\_example.py}.
+
+\paragraph{Step 0: inputs.} $A_m$, $\vect b_m$, $c_m=K\T$ from Section~\ref{sec:adapt}, Step~0;
+the estimate $\hat{\vect\sigma}(iT)$ from Step~8; and the design choice $\omega_c=40$\,rad/s
+(explained in Step~7).
+
+\paragraph{Step 1: computing $c_m\T(s\mathbb I-A_m)^{-1}$ and $M(s)$.}
+$c_m\T(s\mathbb I-A_m)^{-1}$ is a \emph{row} of four transfer functions, one per entry of
+$\hat{\vect\sigma}$: its $k$-th entry $H_k(s)$ is the transfer function from $\hat\sigma_k$ to the
+predicted output $\hat y$. This step shows, by hand, where these transfer functions come from.
+
+\emph{(a) The matrix $s\mathbb I-A_m$.} With $A_m$ from Section~\ref{sec:adapt}, Step~0 (three decimals):
+\[
+s\mathbb I-A_m=\begin{bmatrix}
+s & -1 & 0 & 0\\
+-2 & s-2.964 & 46.647 & 12.863\\
+0 & 0 & s & -1\\
+-1 & -1.482 & 18.419 & s+6.431
+\end{bmatrix}.
+\]
+Rows 1 and 3 are the kinematic equations $\dot x=\dot x$, $\dot\theta=\dot\theta$, so they are almost
+empty. This makes the hand computation short.
+
+\emph{(b) Inverse through the adjugate.} For any square matrix,
+\[
+(s\mathbb I-A_m)^{-1}=\frac{\operatorname{adj}(s\mathbb I-A_m)}{\det(s\mathbb I-A_m)},\qquad
+\operatorname{adj}(s\mathbb I-A_m)=C(s)\T,
+\]
+where $C_{kj}(s)=(-1)^{k+j}\det\big[(s\mathbb I-A_m)$ without row $k$ and column $j\big]$ is the
+$(k,j)$ cofactor.
+Multiplying on the left by the row $c_m\T=[c_1\ c_2\ c_3\ c_4]=[-10,\ -15.82,\ 252.86,\ 64.31]$:
+\begin{equation}
+c_m\T(s\mathbb I-A_m)^{-1}=\frac{1}{\Delta(s)}\big[N_1(s)\ \ N_2(s)\ \ N_3(s)\ \ N_4(s)\big],\qquad
+N_k(s)=\sum_{j=1}^{4}c_j\,C_{kj}(s),
+\label{eq:Nk}
+\end{equation}
+with $\Delta(s)=\det(s\mathbb I-A_m)$.
+Equivalently, $N_k(s)$ is the determinant of $s\mathbb I-A_m$ with its $k$-th row replaced by
+$c_m\T$ (Laplace expansion along that row). Two facts follow directly:
+all four transfer functions share the denominator $\Delta(s)$, whose roots are the eigenvalues of
+$A_m$; and each cofactor is a $3\times3$ determinant, so $\deg N_k\le3<4=\deg\Delta$ (strictly proper).
+
+\emph{(c) Row-1 cofactors.} Each is a $3\times3$ determinant. We expand it along the row that comes
+from row~3 of $s\mathbb I-A_m$, $[0\ \ 0\ \ s\ \ {-1}]$, because it has zeros:
+\[
+\begin{aligned}
+C_{11}&=+\begin{vmatrix}s-2.964&46.647&12.863\\0&s&-1\\-1.482&18.419&s+6.431\end{vmatrix}
+\\&= s\begin{vmatrix}s-2.964&12.863\\-1.482&s+6.431\end{vmatrix}
++\begin{vmatrix}s-2.964&46.647\\-1.482&18.419\end{vmatrix}
+= s\,(s^2+3.467s)+(18.42s+14.54)\\
+&=s^3+3.467s^2+18.42s+14.54,\\[4pt]C_{12}&=-\begin{vmatrix}-2&46.647&12.863\\0&s&-1\\-1&18.419&s+6.431\end{vmatrix}
+\\&=-\Big[s\begin{vmatrix}-2&12.863\\-1&s+6.431\end{vmatrix}
++\begin{vmatrix}-2&46.647\\-1&18.419\end{vmatrix}\Big]
+=-\big[s(-2s)+9.81\big]=2s^2-9.81,\\[4pt]
+C_{13}&=+\begin{vmatrix}-2&s-2.964&12.863\\0&0&-1\\-1&-1.482&s+6.431\end{vmatrix}
+=\begin{vmatrix}-2&s-2.964\\-1&-1.482\end{vmatrix}=s,\\[4pt]
+C_{14}&=-\begin{vmatrix}-2&s-2.964&46.647\\0&0&s\\-1&-1.482&18.419\end{vmatrix}
+=-\Big[-s\begin{vmatrix}-2&s-2.964\\-1&-1.482\end{vmatrix}\Big]=s^2 .
+\end{aligned}
+\]
+(In the first $2\times2$ determinants the constant terms cancel exactly, e.g.\
+$-2.964\cdot6.431+1.482\cdot12.863=0$, because in columns 2 and 4 row 2 of $A_m$ is exactly twice
+row 4: $b_{m,2}=2\,b_{m,4}$ and $l_0=2$.)
+
+\emph{(d) The denominator.} Expanding $\det(s\mathbb I-A_m)$ along row 1, $[s\ \ {-1}\ \ 0\ \ 0]$:
+\[
+\begin{aligned}
+\Delta(s)&=s\,C_{11}+(-1)\,C_{12}
+=\big(s^4+3.467s^3+18.42s^2+14.54s\big)-\big(2s^2-9.81\big)\\
+&=s^4+3.467s^3+16.42s^2+14.54s+9.81 .
+\end{aligned}
+\]
+
+\emph{(e) The first numerator.} By \eqref{eq:Nk} with $k=1$:
+\[
+\begin{aligned}
+N_1(s)&=c_1C_{11}+c_2C_{12}+c_3C_{13}+c_4C_{14}\\
+&=-10\,(s^3+3.467s^2+18.42s+14.54)-15.82\,(2s^2-9.81)+252.86\,s+64.31\,s^2\\
+&=-10s^3+(-34.67-31.64+64.31)s^2+(-184.19+252.86)s+(-145.38+155.19)\\
+&=-10s^3-2s^2+68.67s+9.81 .
+\end{aligned}
+\]
+So $H_1(s)=N_1(s)/\Delta(s)$. Note $H_1(0)=9.81/9.81=1$.
+
+\emph{(f) All the cofactors.} The other numerators follow in the same way from rows 2--4.
+The full cofactor matrix is
+{\footnotesize\setlength{\arraycolsep}{2pt}\[
+C(s)=\begin{bmatrix}
+s^3+3.467s^2+18.42s+14.54 & 2s^2-9.81 & s & s^2\\
+s^2+6.431s+18.42 & s^3+6.431s^2+18.42s & 1.482s+1 & 1.482s^2+s\\
+-46.65s-63.09 & -46.65s^2-63.09s & s^3+3.467s^2-2s & -18.42s^2-14.54s-9.81\\
+-12.86s-46.65 & -12.86s^2-46.65s & s^2-2.964s-2 & s^3-2.964s^2-2s
+\end{bmatrix},
+\]}
+and $N_k$ is the dot product of $c_m\T$ with row $k$:
+\[
+\begin{aligned}
+N_1(s)&=-10s^3-2s^2+68.67s+9.81, &
+N_2(s)&=-15.82s^3-16.43s^2+83.35s+68.67,\\
+N_3(s)&=252.86s^3+430.13s^2+23.85s, &
+N_4(s)&=64.31s^3+265.72s^2-11.50s-39.24 .
+\end{aligned}
+\]
+The script \texttt{doc/control\_law\_worked\_example.py} checks these with
+\texttt{scipy.signal.ss2tf}, i.e.\ $H_k=c_m\T(s\mathbb I-A_m)^{-1}\vect e_k$.
+These are exactly the polynomials used in the Modelica block (Step~3).
+
+\emph{(g) $M(s)$.} $M(s)$ is the same row times $\vect b_m=[0,\,0.2,\,0,\,0.1]\T$, so
+$N_M=0.2N_2+0.1N_4$:
+\[
+M(s)=\frac{N_M(s)}{\Delta(s)}=\frac{3.267s^3+23.29s^2+15.52s+9.81}{\Delta(s)} .
+\]
+
+\paragraph{Step 2: $\sigm$ as four transfer functions.} Substituting Step~1 in
+\eqref{eq:split}, $\Delta(s)$ cancels:
+\begin{equation}
+\sigm(s)=\sum_{k=1}^{4}\frac{N_k(s)}{N_M(s)}\,\hat\sigma_k(s).
+\label{eq:sigmtf}
+\end{equation}
+Three facts can be read directly from \eqref{eq:sigmtf}:
+\begin{itemize}
+\item \textbf{Poles.} The poles of $\sigm$ are the \emph{zeros of $M(s)$}:
+  $-6.46$ and $-0.33\pm0.60j$. This is why condition (C2), $M(s)$ minimum phase, is
+  necessary. With a right-half-plane zero, $\sigm$ would diverge for any $\hat{\vect\sigma}\neq0$.
+\item \textbf{Instantaneous gain} ($s\to\infty$). Numerators and denominator are both of degree~3, so
+  $\sigm$ reacts immediately: $\sigm(0^+)=c_m\T\hat{\vect\sigma}/(c_m\T\vect b_m)$, with $c_m\T\vect b_m=3.267$ (condition C1).
+\item \textbf{Steady-state gain} ($s=0$). $N_k(0)/N_M(0)=[1,\ 7,\ 0,\ -4]$, so for a constant
+  $\hat{\vect\sigma}$, $\hat\sigma_{m,\mathrm{ss}}=\hat\sigma_1+7\hat\sigma_2-4\hat\sigma_4$. ($\hat\sigma_3$ has
+  no steady-state effect because $N_3(0)=0$.)
+\end{itemize}
+
+\paragraph{Step 3: the four transfer functions and the check of $c_m=K\T$.}
+Written out, \eqref{eq:sigmtf} is four transfer functions, one from each $\hat\sigma_k$ to $\sigm$,
+summed:
+\begin{equation}
+\sigm(s)=\frac{N_1(s)}{N_M(s)}\hat\sigma_1(s)+\frac{N_2(s)}{N_M(s)}\hat\sigma_2(s)
++\frac{N_3(s)}{N_M(s)}\hat\sigma_3(s)+\frac{N_4(s)}{N_M(s)}\hat\sigma_4(s),
+\label{eq:sigmtf4}
+\end{equation}
+\[
+N_M(s)=3.267s^3+23.29s^2+15.52s+9.81 .
+\]
+This is where the choice $c_m=K\T$ (Section~\ref{sec:cm}) can be seen working:
+\begin{itemize}
+\item \textbf{(C1) $\Rightarrow$ the four transfer functions are proper.} The leading coefficient of
+  $N_M$ is $c_m\T\vect b_m=3.267\neq0$, so $\deg N_M=3=\deg N_k$. If $c_m\T\vect b_m$ were $0$,
+  $N_M$ would have degree $\le2$ and $N_k/N_M$ would need derivatives of $\hat{\vect\sigma}$, which is
+  piecewise constant: impossible to implement.
+\item \textbf{(C2) $\Rightarrow$ the four transfer functions are stable.} Their common denominator is
+  $N_M(s)$, whose roots are $-6.46$ and $-0.33\pm0.60j$, all in the left half plane. With a
+  right-half-plane root, $\sigm$ would diverge for any $\hat{\vect\sigma}\neq0$.
+\item \textbf{Consistency.} $N_M=\sum_k b_{m,k}N_k=0.2N_2+0.1N_4$. A quick check of two coefficients:
+  \[0.2(-15.82)+0.1(64.31)=3.267,\qquad 0.2(68.67)+0.1(-39.24)=9.81 .\]
+\end{itemize}
+A different output vector gives different $N_k$ and $N_M$. Failing (C1) or (C2) shows up
+immediately in \eqref{eq:sigmtf4}, before any simulation.
+
+\textbf{Implementation in Modelica.} Each term of \eqref{eq:sigmtf4} is one MSL block
+\texttt{Modelica.\allowbreak Blocks.\allowbreak Continuous.\allowbreak TransferFunction}. Its parameters \texttt{b} and \texttt{a} are
+the coefficients of numerator and denominator, highest power of $s$ first:
+\begin{lstlisting}
+parameter Real N1[4] = {-10, -2, 68.67, 9.81};
+parameter Real N2[4] = {-15.8194, -16.43126, 83.3461098, 68.67};
+parameter Real N3[4] = {252.8571, 430.1307186, 23.8506606, 0};
+parameter Real N4[4] = {64.3126, 265.71962, -11.5039056, -39.24};
+parameter Real NM[4] = {3.26738, 23.28571, 15.5188314, 9.81};
+Modelica.Blocks.Continuous.TransferFunction H1(b = N1, a = NM, initType = Init.InitialState);
+...                                          // H2, H3, H4 likewise
+equation
+  connect(sigmaHat[1], H1.u);  ...           // one input per transfer function
+  sigmaM = H1.y + H2.y + H3.y + H4.y;
+\end{lstlisting}
+\texttt{InitialState} starts the four internal states at zero, so $\sigm(0^+)$ is the
+instantaneous gain of Step~2. The coefficients are fixed numbers: if $K$ or the nominal data change,
+they must be recomputed (Step~1 or the script).
+
+\paragraph{Step 4: check with a matched uncertainty.} If $\hat{\vect\sigma}=\vect b_m\hat\sigma_0$
+with $\hat\sigma_0$ a scalar (a pure force), then by \eqref{eq:sigmtf4}
+\[
+\sigm=\frac{\sum_k b_{m,k}N_k(s)}{N_M(s)}\,\hat\sigma_0=\frac{N_M(s)}{N_M(s)}\,\hat\sigma_0=\hat\sigma_0
+\]
+exactly, at every frequency. This recovers the classical matched
+$\mathcal L_1$ law $u=C(s)\big(r-\hat\sigma_0\big)$, which is why $\sigm$ is called the
+matched-equivalent estimate.
+
+\paragraph{Step 5: numerical example for $\sigm$.} Take the estimate of Step~8,
+\[\hat{\vect\sigma}=[-0.146,\ -1.293,\ -0.254,\ -0.119]\T\quad(\text{from }\tilde y=0.1),\] and, only for
+illustration, keep it constant from $t=0$:
+\begin{center}
+\begin{tabular}{lccccccc}
+\toprule
+$t$ [s] & $0^+$ & 0.002 & 0.01 & 0.05 & 0.1 & 1 & $\infty$\\
+\midrule
+$\sigm$ [N] & $-15.28$ & $-15.14$ & $-14.58$ & $-12.20$ & $-10.00$ & $-5.95$ & $-8.72$\\
+\bottomrule
+\end{tabular}
+\end{center}
+$\sigm(0^+)=c_m\T\hat{\vect\sigma}/(c_m\T\vect b_m)=-15.28$ (the leading coefficients of $N_k/N_M$),
+and
+$\hat\sigma_{m,\mathrm{ss}}=-0.146+7(-1.293)-4(-0.119)=-8.72$, as predicted in Step~2. The slow, oscillating
+approach between them comes from the zeros $-0.33\pm0.60j$ of $M(s)$. (In closed loop
+$\hat{\vect\sigma}$ changes every sample, so $\sigm$ never reaches such a steady state.)
+
+\paragraph{Step 6: the low-pass filter $C(s)$.} With $r=0$, $u=C(s)(r-\sigm)$ is the ODE
+\begin{equation}
+\dot u=\omega_c\,(r-\sigm-u),\qquad u(0)=0,
+\label{eq:filter}
+\end{equation}
+a first-order lag with time constant $1/\omega_c=25$\,ms. In one sampling period, the exact
+update for a constant input is
+$u((i+1)T)=e^{-\omega_cT}u(iT)+(1-e^{-\omega_cT})(r-\sigm)=0.9231\,u(iT)+0.0769\,(r-\sigm)$.
+So $u$ moves only $7.7\%$ toward $-\sigm$ per sample. For the $\sigm$ of Step~5:
+\begin{center}
+\begin{tabular}{lccccccc}
+\toprule
+$t$ [s] & 0 & 0.002 & 0.025 & 0.05 & 0.1 & 0.3 & 1\\
+\midrule
+$u$ [N] & 0 & 1.17 & 9.03 & 11.40 & 10.80 & 6.31 & 5.90\\
+\bottomrule
+\end{tabular}
+\end{center}
+$u$ follows $-\sigm$ smoothly. The jump of $\sigm$ at $t=0^+$ does not appear in the force.
+
+\paragraph{Step 7: choosing $\omega_c$.} $C(s)$ decides which part of $\hat{\vect\sigma}$ is cancelled:
+\begin{itemize}
+\item At the disturbance frequency $2\pi$\,rad/s: $|C(j2\pi)|=0.988$, phase $-8.9^\circ$.
+  The sinusoid passes almost unchanged, so it is almost fully cancelled.
+\item At $\pi/T=1571$\,rad/s (the fastest variation of the piecewise-constant
+  $\hat{\vect\sigma}$): $|C|=0.026$. The sample-to-sample jumps of the fast adaptation, and most of
+  the measurement noise, are blocked.
+\item Larger $\omega_c$ gives better cancellation but less robustness margin and a noisier force.
+  Smaller $\omega_c$ gives the opposite (slides, ``Margen de fase''). $\omega_c=40$\,rad/s is
+  about ten times faster than the fastest poles of $A_m$ ($|s|\approx3.6$\,rad/s)
+  and well below $\pi/T$.
+\end{itemize}
+
+\paragraph{Step 8: properness of $C(s)/M(s)$.} The slides require $C(s)/M(s)$ to be proper:
+\[
+\frac{C(s)}{M(s)}=\frac{40\,\Delta(s)}{(s+40)\,N_M(s)}
+=\frac{40s^4+138.7s^3+656.7s^2+581.5s+392.4}{3.267s^4+154.0s^3+946.9s^2+630.6s+392.4}.
+\]
+Both have degree 4, so it is proper. This works because $C(s)$ has relative degree $1$, the same as $M(s)$ ($d_r=1$).
+$C(0)/M(0)=1$, so a constant reference is tracked without error.
+
+\paragraph{Step 9: total force applied to the cart.}
+\[
+F=\underbrace{-K\vect x}_{\text{LQR}}+\underbrace{u}_{\mathcal L_1}+\underbrace{d}_{\text{disturbance}} .
+\]
+
+\begin{tcolorbox}[colback=l1blue!3,colframe=l1blue!60,title={$\mathcal L_1$ control law: computation},fonttitle=\bfseries\small,fontupper=\small]
+\textbf{Offline, once.}
+\begin{enumerate}
+\item Compute $c_m\T(s\mathbb I-A_m)^{-1}=[N_1\ N_2\ N_3\ N_4]/\Delta$ and $N_M=\sum_k b_{m,k}N_k$ (Step~1).
+\item Check (C1): leading coefficient of $N_M$ is $c_m\T\vect b_m\neq0$. Check (C2): roots of $N_M$ stable.
+\item Choose $\omega_c$ (bandwidth of $C$).
+\end{enumerate}
+\textbf{Continuously (between and at the samples).}
+\begin{enumerate}
+\setcounter{enumi}{3}
+\item Read the held $\hat{\vect\sigma}$ from the adaptation law.
+\item $\sigm=\sum_k \big(N_k(s)/N_M(s)\big)\hat\sigma_k$ (four transfer functions).
+\item Integrate $\dot u=\omega_c(r-\sigm-u)$.
+\item Apply $F=-K\vect x+u$ (plus the disturbance in the simulation).
+\end{enumerate}
+\end{tcolorbox}
+
+\paragraph{Implementation in the package.}
+\texttt{L1UncertaintyCompensation} implements \eqref{eq:sigmtf4} with four MSL
+\texttt{TransferFunction} blocks (input $\hat{\vect\sigma}$, output $\sigm$, parameters
+\texttt{N1}--\texttt{N4}, \texttt{NM}),
+and \texttt{L1LowPassFilter} implements \eqref{eq:filter} (inputs $r$ and
+$\sigm$, output $u$, parameter $\omega_c$).
+
+
+%=====================================================================
+\section{Blocks created in the package}
+%=====================================================================
+All new blocks except \texttt{L1UncertaintyCompensation} (which stores the
+coefficients of Step~1 directly) inherit the nominal data
+($m,M,l_0,b,g,K,c_m$ and the protected $A_m,\vect b_m$) from the partial model
+\texttt{L1NominalModel}. Changing a nominal parameter therefore means changing it in one place
+(or overriding it per instance). Signal ports follow the style of \texttt{LQRController}.
+
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{>{\ttfamily}l l l p{5.2cm}}
+\toprule
+\textrm{Block} & Inputs & Outputs & Equation / role\\
+\midrule
+L1NominalModel & -- & -- & partial: $A_m,\vect b_m,c_m$ \\
+L1PiecewiseConstantGain & -- & -- & function: adaptation gain $\vect g$ \\
+L1OutputMap & \texttt{dx,x,dtheta,theta} & \texttt{y} & $y=c_m\T\vect x$ \\
+L1StatePredictor & \texttt{u}, \texttt{sigmaHat[4]} & \texttt{yHat} & $\dot{\hat{\vect x}}=A_m\hat{\vect x}+\vect b_m u+\hat{\vect\sigma}$,\ $\hat y=c_m\T\hat{\vect x}$\\
+L1AdaptationLaw & \texttt{yTilde} & \texttt{sigmaHat[4]} & $\hat{\vect\sigma}(iT)=-\Phi^{-1}(T)\mu(iT)$, held over $T$\\
+L1UncertaintyCompensation & \texttt{sigmaHat[4]} & \texttt{sigmaM} & $\sigm=\sum_k\dfrac{N_k(s)}{N_M(s)}\hat\sigma_k$ (four transfer functions)\\
+L1LowPassFilter & \texttt{r}, \texttt{sigmaM} & \texttt{u} & $u=C(s)(r-\sigm)$\\
+\midrule
+\multicolumn{4}{l}{\emph{From the Modelica Standard Library (MSL):}}\\
+Modelica.Blocks.Math.Feedback & \texttt{u1}, \texttt{u2} & \texttt{y} & $\tilde y=\hat y-y$\\
+Modelica.Blocks.Math.Add3 & \texttt{u1,u2,u3} & \texttt{y} & $F=F_{LQR}+u+d$\\
+Modelica.Blocks.Sources.Constant & -- & \texttt{y} & $r=0$\\
+\bottomrule
+\end{tabular}}
+\caption{Building blocks. The three MSL blocks need no new code.}
+\end{table}
+
+\paragraph{Tuning parameters.}
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+Parameter & Block & Value & Meaning\\
+\midrule
+\texttt{Ts} & \texttt{L1AdaptationLaw} & 0.002 s & adaptation period $T$\\
+\texttt{Q} & \texttt{L1AdaptationLaw} & $\mathbb I_4$ & Lyapunov weight\\
+\texttt{wc} & \texttt{L1LowPassFilter} & 40 rad/s & bandwidth of $C(s)$\\
+\texttt{N1}--\texttt{N4}, \texttt{NM} & \texttt{L1UncertaintyCompensation} & Step~1 & transfer-function coefficients\\
+\texttt{cm} & all (via \texttt{L1NominalModel}) & $K\T$ & output vector\\
+\texttt{xHat0} & \texttt{L1StatePredictor} & $[0,0,0.087,0]$ & initial predictor state\\
+\bottomrule
+\end{tabular}
+\end{center}
+The resulting adaptation gain is
+\[\vect g=[-1.459,\ -12.933,\ -2.539,\ -1.190]\T,\]
+which OMEdit shows as \texttt{adaptation.gain}.
+\begin{itemize}
+\item Smaller \texttt{Ts} means faster adaptation, with more events.
+\item A larger $\omega_c$ improves the cancellation of the 1\,Hz disturbance and
+widens the range of lengths. A smaller $\omega_c$ means more robustness margin, but
+$\omega_c=10$\,rad/s is already too slow: the pendulum diverges at $t\approx52$\,s.
+\end{itemize}
+
+%=====================================================================
+\section{How to connect the blocks}
+%=====================================================================
+\subsection{Block diagram}
+Figure~\ref{fig:diagram} reproduces the structure of the slide ``Diagrama de bloques'',
+with the LQR loop kept as the baseline. Create a \textbf{new} model
+(e.g.\ \texttt{simulationL1}) by duplicating \texttt{simulation}. Do not modify
+\texttt{simulation.mo}.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  >={Stealth[length=2mm]}, font=\footnotesize,
+  blk/.style={draw,thick,rounded corners=1pt,minimum height=9mm,minimum width=16mm,align=center,fill=white,inner sep=2pt},
+  l1/.style={blk,draw=l1blue,text=l1blue!60!black},
+  lbl/.style={fill=white,inner sep=1pt,font=\scriptsize},
+  dot/.style={circle,fill,inner sep=1.1pt}]
+% ---- plant side
+\node[blk,minimum width=28mm,minimum height=14mm] (plant) at (1.5,0) {penduloInvertido};
+\node[blk] (traj)  at (1.5,2.1)  {lengthTrajectory1};
+\node[blk] (sumF)  at (-2.4,0.3) {sumF\\(Add3)};
+\node[blk] (dist)  at (-6.2,0.6) {disturbance1};
+\node[blk,minimum width=24mm] (lqr) at (1.5,-2.0) {lQRController};
+% ---- L1 side
+\node[l1,minimum width=22mm] (outmap) at (6.5,-2.0) {outputMap\\$y=c_m^{\top}\vect x$};
+\node[l1,minimum width=24mm] (pred)   at (1.5,-4.0) {predictor\\$\hat y=c_m^{\top}\hat{\vect x}$};
+\node[l1,minimum width=22mm] (fb)     at (6.5,-4.0) {errorY\\(Feedback)};
+\node[l1,minimum width=22mm] (adapt)  at (6.5,-6.0) {adaptation\\$-\Phi^{-1}(T)\mu(iT)$};
+\node[l1,minimum width=24mm] (comp)   at (1.5,-6.0) {compensation\\$\sigm$};
+\node[l1] (filt)   at (-2.4,-6.0) {filter\\$C(s)$};
+\node[l1,minimum width=10mm,minimum height=7mm] (ref) at (-2.4,-7.6) {r $=0$};
+% ---- wires: plant side
+\draw[->] (traj.south) -- node[lbl,right]{$\Delta l$ (dl)} (plant.north);
+\draw[->] (dist.east|-0,0.6) -- node[lbl,above]{$d$} (-3.2,0.6);
+\draw[->] (-1.6,0.3) -- node[lbl,above]{$F$} (0.1,0.3);
+\draw[->] (lqr.west) -- node[lbl,above,pos=0.4]{$F_{LQR}$} (-4.0,-2.0) -- (-4.0,0.3) -- (-3.2,0.3);
+\draw[->] (filt.west) -- (-4.6,-6.0) -- node[lbl,left,pos=0.3]{$u$} (-4.6,0.0) -- (-3.2,0.0);
+\node[dot] at (-4.6,-4.0) {};
+\draw[->] (-4.6,-4.0) -- (pred.west);
+% state bus
+\draw[very thick] (2.9,0) -- node[lbl,above]{$\vect x$} (4.2,0) -- (4.2,-2.0);
+\node[dot] at (4.2,-2.0) {};
+\draw[very thick,->] (4.2,-2.0) -- (lqr.east);
+\draw[very thick,->] (4.2,-2.0) -- (outmap.west);
+% L1 loop
+\draw[->] (outmap.south) -- node[lbl,right]{$y\to$ u2 $(-)$} (fb.north);
+\draw[->] ([yshift=2mm]pred.east) -- node[lbl,above]{$\hat y\to$ u1 $(+)$} ([yshift=2mm]fb.west);
+\draw[->] (fb.south) -- node[lbl,right]{$\tilde y$} (adapt.north);
+\draw[->] (adapt.west) -- node[lbl,below,pos=0.3]{$\hat{\vect\sigma}\in\mathbb R^4$} (comp.east);
+\node[dot] at (4.0,-6.0) {};
+\draw[->] (4.0,-6.0) -- (4.0,-4.25) -- ([yshift=-2.5mm]pred.east);
+\draw[->] (comp.west) -- node[lbl,above]{$\sigm$} (filt.east);
+\draw[->] (ref.north) -- (filt.south);
+\begin{scope}[on background layer]
+\node[draw=l1blue,dashed,rounded corners,fit=(pred)(adapt)(comp)(filt)(ref)(fb)(outmap),inner xsep=4mm,inner ysep=3mm,
+      label={[text=l1blue,font=\scriptsize,anchor=north east]south east:$\mathcal L_1$ adaptive augmentation}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Connection of the blocks (instance names as used in Listing~\ref{lst:connect}).
+The $\mathcal L_1$ blocks are drawn in blue. The bold line is the bus of the four plant outputs
+\texttt{x, dx, theta, dtheta}, which go to both \texttt{lQRController} and \texttt{outputMap}.}
+\label{fig:diagram}
+\end{figure}
+
+\subsection{Connection table}
+\begin{table}[H]
+\centering\small
+\resizebox{\linewidth}{!}{\begin{tabular}{rll l}
+\toprule
+\# & From (output) & To (input) & Signal\\
+\midrule
+1 & \texttt{lengthTrajectory1.dl} & \texttt{penduloInvertido.dl} & $\Delta l$ (as in \texttt{simulation})\\
+2--5 & \texttt{penduloInvertido.\{x,dx,theta,dtheta\}} & \texttt{lQRController.\{x,dx,theta,dtheta\}} & state (as in \texttt{simulation})\\
+6--9 & \texttt{penduloInvertido.\{x,dx,theta,dtheta\}} & \texttt{outputMap.\{x,dx,theta,dtheta\}} & state\\
+10 & \texttt{predictor.yHat} & \texttt{errorY.u1} & $\hat y$ ($+$)\\
+11 & \texttt{outputMap.y} & \texttt{errorY.u2} & $y$ ($-$)\\
+12 & \texttt{errorY.y} & \texttt{adaptation.yTilde} & $\tilde y$\\
+13 & \texttt{adaptation.sigmaHat} & \texttt{predictor.sigmaHat} & $\hat{\vect\sigma}$ (vector of 4)\\
+14 & \texttt{adaptation.sigmaHat} & \texttt{compensation.sigmaHat} & $\hat{\vect\sigma}$ (vector of 4)\\
+15 & \texttt{compensation.sigmaM} & \texttt{filter.sigmaM} & $\sigm$\\
+16 & \texttt{r.y} & \texttt{filter.r} & $r=0$\\
+17 & \texttt{filter.u} & \texttt{predictor.u} & $u$\\
+18 & \texttt{lQRController.F} & \texttt{sumF.u1} & $F_{LQR}$\\
+19 & \texttt{filter.u} & \texttt{sumF.u2} & $u$\\
+20 & \texttt{disturbance1.F\_noise} & \texttt{sumF.u3} & $d$\\
+21 & \texttt{sumF.y} & \texttt{penduloInvertido.F} & $F$\\
+\bottomrule
+\end{tabular}}
+\caption{All connections. In \texttt{simulation}, \texttt{add1} (two inputs) is replaced by
+\texttt{sumF} (\texttt{Add3}).}
+\end{table}
+
+\subsection{Modelica code}
+Listing~\ref{lst:connect} is a complete model that can be pasted into a new file
+\texttt{simulationL1.mo}. Types are written with the package prefix (as in \texttt{simulation.mo}), because a component called \texttt{penduloInvertido} would otherwise hide the class with the same name. Graphical annotations are omitted; OMEdit adds them when the blocks
+are moved. Remember to add \texttt{simulationL1} to \texttt{package.order}.
+
+\begin{lstlisting}[caption={\texttt{simulationL1.mo}: connection of the blocks.},label={lst:connect}]
+within simplePendulumAdaptive;
+
+model simulationL1
+  inner Modelica.Blocks.Noise.GlobalSeed globalSeed;  // avoids the "missing inner" warning
+  simplePendulumAdaptive.penduloInvertido penduloInvertido;
+  simplePendulumAdaptive.LQRController lQRController;
+  simplePendulumAdaptive.disturbance disturbance1;
+  simplePendulumAdaptive.lengthTrajectory lengthTrajectory1(deltaL = 2, T = 60);
+  // L1 augmentation
+  simplePendulumAdaptive.L1OutputMap outputMap;
+  simplePendulumAdaptive.L1StatePredictor predictor;
+  Modelica.Blocks.Math.Feedback errorY;
+  simplePendulumAdaptive.L1AdaptationLaw adaptation(Ts = 0.002);
+  simplePendulumAdaptive.L1UncertaintyCompensation compensation;
+  simplePendulumAdaptive.L1LowPassFilter filter(wc = 40);
+  Modelica.Blocks.Sources.Constant r(k = 0);
+  Modelica.Blocks.Math.Add3 sumF;
+equation
+  connect(lengthTrajectory1.dl, penduloInvertido.dl);
+  // baseline LQR
+  connect(penduloInvertido.x, lQRController.x);
+  connect(penduloInvertido.dx, lQRController.dx);
+  connect(penduloInvertido.theta, lQRController.theta);
+  connect(penduloInvertido.dtheta, lQRController.dtheta);
+  // plant output y = cm'x
+  connect(penduloInvertido.x, outputMap.x);
+  connect(penduloInvertido.dx, outputMap.dx);
+  connect(penduloInvertido.theta, outputMap.theta);
+  connect(penduloInvertido.dtheta, outputMap.dtheta);
+  // prediction error and adaptation
+  connect(predictor.yHat, errorY.u1);
+  connect(outputMap.y, errorY.u2);
+  connect(errorY.y, adaptation.yTilde);
+  connect(adaptation.sigmaHat, predictor.sigmaHat);
+  // control law
+  connect(adaptation.sigmaHat, compensation.sigmaHat);
+  connect(compensation.sigmaM, filter.sigmaM);
+  connect(r.y, filter.r);
+  connect(filter.u, predictor.u);
+  // total force
+  connect(lQRController.F, sumF.u1);
+  connect(filter.u, sumF.u2);
+  connect(disturbance1.F_noise, sumF.u3);
+  connect(sumF.y, penduloInvertido.F);
+annotation(
+  experiment(StartTime = 0, StopTime = 80, Tolerance = 1e-06, Interval = 0.01));
+end simulationL1;
+\end{lstlisting}
+
+\paragraph{Notes for OMEdit.}
+\begin{itemize}
+\item \texttt{sigmaHat} is a vector connector (\texttt{RealOutput sigmaHat[4]}). Connect it
+  directly (whole vector); OMEdit asks for no indices when both ends have size 4.
+\item \texttt{L1NominalModel} is \texttt{partial} and \texttt{L1PiecewiseConstantGain} is a
+  function. Neither of them is dragged into the diagram.
+\item If $K$, $l_0$, \dots\ are changed, change them in \texttt{L1NominalModel}, so that all
+  $\mathcal L_1$ blocks use the same reference model.
+\end{itemize}
+
+%=====================================================================
+\section{Simulation results}\label{sec:results}
+%=====================================================================
+The model of Listing~\ref{lst:connect} was simulated exactly as written in OpenModelica
+(DASSL, tolerance $10^{-6}$, 80\,s), with the same disturbance and length trajectory as
+\texttt{simulation.mo}. The red curves come from the unchanged \texttt{simulation} model.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/states.pdf}
+\caption{Length, angle and cart position. The red curve is the LQR alone, plotted until the
+pendulum falls. The blue curve is the LQR plus the $\mathcal L_1$ augmentation.}
+\label{fig:states}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/control.pdf}
+\caption{Top: LQR force and $\mathcal L_1$ force. Bottom (zoom on 20--24\,s): $-u$
+follows the matched disturbance $d$ inside the bandwidth of $C(s)$.}
+\label{fig:control}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/ytilde.pdf}
+\caption{Prediction error $\tilde y=\hat y-y$.}
+\label{fig:ytilde}
+\end{figure}
+
+\input{figures/results.tex}
+
+\end{document}

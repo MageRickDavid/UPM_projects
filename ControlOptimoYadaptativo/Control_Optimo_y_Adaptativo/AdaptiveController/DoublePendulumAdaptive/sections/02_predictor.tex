@@ -1,0 +1,8 @@
+\subsection{Predictor del estado}
+Similar a la sección ~\ref{sec:predictor-simple-pendulum}, se predice el estado empleando las matrices 
+\begin{align}\label{eq:state_predictor}
+ \mathbf{B_{m}} &= \mathbf{B}\\
+      \mathbf{A_m} &= \mathbf{A} -\mathbf{B_{m}} \mathbf{k}^{T} \\
+      \mathbf{C_m} &= \mathbf{k}^{T}.
+\end{align}
+Donde las matrices $\mathbf{A},~\mathbf{B}$ y $\mathbf{k}$ se toman de las ecuaciones~\eqref{eq:double-pendulum-linearized} y \eqref{eq:K-lqr-double-pendulum}. El cálculo de $\mathbf{C_{m}}$ se comprueba en la sección~\ref{sec:control_law_dp}.

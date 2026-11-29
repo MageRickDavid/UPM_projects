@@ -1,0 +1,28 @@
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[
+    group style={group size=2 by 2, horizontal sep=2cm,  vertical sep=2.1cm},
+    width=0.4\textwidth, height=3.5cm,
+    domain=0:15, samples=200, xmin=0, xmax=15,
+    xlabel={$t~[s]$}, grid=major,
+    every axis plot/.append style={thick, blue, no markers},
+]
+% Masa: 1.5(10tau^3 - 15tau^4 + 6tau^5), tau = t/T, T = 15 s
+\nextgroupplot[title={Masa $\Delta m(t)$}, ylabel={$[kg]$}]
+\addplot {1.5*(10*(x/15)^3 - 15*(x/15)^4 + 6*(x/15)^5)};
+% Segunda derivada: (90/T^2)(tau - 3tau^2 + 2tau^3)
+\nextgroupplot[title={Aceleración $\Delta \ddot{m}(t)$}, ylabel={$[kg/s^2]$}]
+\addplot {(90/225)*((x/15) - 3*(x/15)^2 + 2*(x/15)^3)};
+% Primera derivada: (45/T) tau^2 (1-tau)^2
+\nextgroupplot[title={Velocidad $\Delta \dot{m}(t)$}, ylabel={$[kg/s]$}]
+\addplot {(45/15)*(x/15)^2*(1 - x/15)^2};
+% Tercera derivada: (90/T^3)(1 - 6tau + 6tau^2)
+\nextgroupplot[title={Jerk $\Delta \dddot{m}(t)$}, ylabel={$[kg/s^3]$}]
+\addplot {(90/3375)*(1 - 6*(x/15) + 6*(x/15)^2)};
+\end{groupplot}
+\end{tikzpicture}
+\caption{Perfil quíntico del cambio de masa $\Delta m(t)$ y sus derivadas.}
+\label{fig:mass-profile-dp}
+\end{figure}

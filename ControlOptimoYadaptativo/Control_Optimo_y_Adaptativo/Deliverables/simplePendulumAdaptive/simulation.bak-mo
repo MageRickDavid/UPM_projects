@@ -1,0 +1,57 @@
+within simplePendulumAdaptive;
+
+model simulation
+  simplePendulumAdaptive.penduloInvertido penduloInvertido annotation(
+    Placement(transformation(origin = {2, 40}, extent = {{-24, -24}, {24, 24}})));
+  simplePendulumAdaptive.LQRController lQRController annotation(
+    Placement(transformation(origin = {-4, -16}, extent = {{-20, -20}, {20, 20}}, rotation = 180)));
+  Modelica.Blocks.Math.Add add1 annotation(
+    Placement(transformation(origin = {-98, 40}, extent = {{-10, -10}, {10, 10}})));
+  disturbance disturbance1 annotation(
+    Placement(transformation(origin = {-153, 45}, extent = {{-15, -15}, {15, 15}})));
+  lengthTrajectory lengthTrajectory1(deltaL = 2, T = 60) annotation(
+    Placement(transformation(origin = {-61, 12}, extent = {{-10, -10}, {10, 10}})));
+  Modelica.Blocks.Math.Add add(k1 = -1, k2 = +1)  annotation(
+    Placement(transformation(origin = {205, -103}, extent = {{-19, -19}, {19, 19}}, rotation = -90)));
+  yReal yReal1 annotation(
+    Placement(transformation(origin = {145, 39}, extent = {{-25, -25}, {25, 25}})));
+  statePredictor statePredictor1 annotation(
+    Placement(transformation(origin = {-3, -77}, extent = {{-21, -21}, {21, 21}})));
+  L1AdaptationLaw l1AdaptationLaw annotation(
+    Placement(transformation(origin = {-3, -133}, extent = {{-21, -21}, {21, 21}}, rotation = 180)));
+equation
+  connect(lengthTrajectory1.dl, penduloInvertido.dl) annotation(
+    Line(points = {{-50, 12}, {-35, 12}, {-35, 30}, {-24, 30}}, color = {0, 0, 127}));
+  connect(penduloInvertido.theta, lQRController.theta) annotation(
+    Line(points = {{28, 21}, {60, 21}, {60, 0}, {18, 0}}, color = {0, 0, 127}));
+  connect(penduloInvertido.dtheta, lQRController.dtheta) annotation(
+    Line(points = {{28, 40}, {72, 40}, {72, -16}, {18, -16}}, color = {0, 0, 127}));
+  connect(penduloInvertido.x, lQRController.x) annotation(
+    Line(points = {{28, 50}, {80, 50}, {80, -24}, {18, -24}}, color = {0, 0, 127}));
+  connect(penduloInvertido.dx, lQRController.dx) annotation(
+    Line(points = {{28, 59}, {90, 59}, {90, -32}, {18, -32}}, color = {0, 0, 127}));
+  connect(add1.y, penduloInvertido.F) annotation(
+    Line(points = {{-86, 40}, {-24, 40}}, color = {0, 0, 127}));
+  connect(lQRController.F, add1.u2) annotation(
+    Line(points = {{-26, -16}, {-112, -16}, {-112, 34}, {-110, 34}}, color = {0, 0, 127}));
+  connect(add1.u1, disturbance1.F_noise) annotation(
+    Line(points = {{-110, 46}, {-110, 45}, {-136.5, 45}}, color = {0, 0, 127}));
+  connect(add.u1, yReal1.y) annotation(
+    Line(points = {{216, -80}, {216, 39}, {172.5, 39}}, color = {0, 0, 127}));
+  connect(yReal1.dx, penduloInvertido.dx) annotation(
+    Line(points = {{117.5, 59}, {28, 59}, {28, 60}}, color = {0, 0, 127}));
+  connect(yReal1.x, penduloInvertido.x) annotation(
+    Line(points = {{117.5, 49}, {76, 49}, {76, 50}, {28, 50}}, color = {0, 0, 127}));
+  connect(yReal1.dtheta, penduloInvertido.dtheta) annotation(
+    Line(points = {{117.5, 39}, {76, 39}, {76, 40}, {28, 40}}, color = {0, 0, 127}));
+  connect(yReal1.theta, penduloInvertido.theta) annotation(
+    Line(points = {{117.5, 19}, {76, 19}, {76, 20}, {28, 20}}, color = {0, 0, 127}));
+  connect(statePredictor1.yHat, add.u2) annotation(
+    Line(points = {{20, -77}, {20, -80}, {194, -80}}, color = {0, 0, 127}));
+  connect(l1AdaptationLaw.yTilde, add.y) annotation(
+    Line(points = {{20, -132}, {206, -132}, {206, -124}}, color = {0, 0, 127}));
+  connect(l1AdaptationLaw.sigmaHat, statePredictor1.sigmaHat) annotation(
+    Line(points = {{-26, -132}, {-60, -132}, {-60, -88}, {-26, -88}, {-26, -86}}, color = {0, 0, 127}, thickness = 0.5));
+  annotation(
+    experiment(StartTime = 0, StopTime = 80, Tolerance = 1e-06, Interval = 0.01));
+end simulation;

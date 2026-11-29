@@ -1,0 +1,37 @@
+within simplePendulumAdaptive;
+
+function L1PiecewiseConstantGain "Gain g such that sigmaHat(iT) = -Phi(T)^-1*mu(iT) = g*yTilde(iT)"
+  input Real Am[:, size(Am, 1)] "Reference model matrix";
+  input Real cm[size(Am, 1)] "Output vector, y = cm'*x";
+  input Real Q[size(Am, 1), size(Am, 1)] "Lyapunov weight, Am'*P + P*Am = -Q";
+  input Real Ts "Adaptation sampling period T [s]";
+  output Real gain[size(Am, 1)];
+protected
+  Integer n = size(Am, 1);
+  Real P[n, n] "Am'*P + P*Am = -Q";
+  Real sP[n, n] "sqrt(P)";
+  Real s[n];
+  Real U[n, n];
+  Real VT[n, n];
+  Real sv[1];
+  Real Ur[1, 1];
+  Real VTr[n, n];
+  Real D[n - 1, n] "D*(cm'*sqrt(P)^-1)' = 0";
+  Real Lambda[n, n] "Lambda = [cm'; D*sqrt(P)]";
+  Real Abar[n, n] "Lambda*Am*Lambda^-1";
+  Real E[n, n] "exp(Abar*T)";
+  Real Phi[n, n] "Phi(T) = int_0^T exp(Abar*(T - tau))*Lambda dtau";
+algorithm
+  P := Modelica.Math.Matrices.continuousLyapunov(Am, -Q);
+  (s, U, VT) := Modelica.Math.Matrices.singularValues(P);
+  sP := U*diagonal(sqrt(s))*transpose(U);
+  // Rows 2..n of VTr span the null space of the row vector (sqrt(P)^-1*cm)'
+  (sv, Ur, VTr) := Modelica.Math.Matrices.singularValues(transpose(matrix(Modelica.Math.Matrices.solve(sP, cm))));
+  D := VTr[2:n, :];
+  Lambda := cat(1, transpose(matrix(cm)), D*sP);
+  Abar := Lambda*Am*Modelica.Math.Matrices.inv(Lambda);
+  E := Modelica.Math.Matrices.exp(Abar, Ts);
+  Phi := Modelica.Math.Matrices.solve2(Abar, E - identity(n))*Lambda;
+  // mu(iT) = exp(Abar*T)*1_1*yTilde(iT)  ->  first column of E
+  gain := -Modelica.Math.Matrices.solve(Phi, E[:, 1]);
+end L1PiecewiseConstantGain;

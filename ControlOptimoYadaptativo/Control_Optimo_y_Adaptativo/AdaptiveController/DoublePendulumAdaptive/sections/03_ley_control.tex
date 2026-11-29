@@ -1,0 +1,38 @@
+\subsection{Ley de control}\label{sec:control_law_dp}
+Para la ley de control, se evaluaron las mismas condiciones descritas en la sección~\ref{sec:control_law},
+cuyos resultados se muestran en el cuadro~\ref{tab:candidatas_M_dp}.
+\begin{table}[h]
+\centering
+\caption{Salidas candidatas para el modelo de referencia $M(s)$ del péndulo doble.}
+\label{tab:candidatas_M_dp}
+\begin{tabular}{lcccc}
+\hline
+Salida $y$ & $\mathbf{C_{m}B_m}$ & C1  & Ceros de $M(s)$ & C2\\
+\hline
+$[0\ 1\ 0\ 0\ 0\ 0]\,\mathbf{x}$ & 0.50 & \checkmark & $\pm7.47,\ \pm3.10,\ 0$ & --- \\
+$[0\ 0\ 0\ 1\ 0\ 0]\,\mathbf{x}$ & $-0.83$ & \checkmark & $\pm5.72,\ 0,\ 0,\ 0$ & --- \\
+$[0\ 0\ 0\ 0\ 0\ 1]\,\mathbf{x}$ & 0 & --- & $0,\ 0,\ 0$ & --- \\
+$[1\ 1\ 1\ 1\ 1\ 1]\,\mathbf{x}$ & $-0.33$ & \checkmark & $\pm8.72,\ \pm3.25j,\ -1$ & --- \\
+$\mathbf{k}^{T}\mathbf{x}$ & 24.44 & \checkmark & $-7.56,\ -3.35,\ -0.555,\ -0.305\pm1.539j$ & \checkmark\\
+\hline
+\end{tabular}
+\end{table}
+Igual que en el péndulo simple, solo la salida $y=\mathbf{k}^{T}\mathbf{x}$ cumple ambas condiciones, por lo que se toma $\mathbf{C_m}=\mathbf{k}^{T}$. 
+Con dicha $\mathbf{k}$ se obtiene
+\begin{equation}\label{eq:M_result_dp}
+    M(s) = \frac{24.4389s^{5}+295.129s^{4}+997.954s^{3}+1501.28s^{2}+2097.67s+845.348}{D(s)},
+\end{equation}
+donde
+\begin{equation}\label{eq:D_s_dp}
+    D(s) = \det(sI-A_m) = s^{6}+24.4889s^{5}+226.459s^{4}+994.684s^{3}+2142.86s^{2}+2124.40s+845.348.
+\end{equation}
+Los polos de $M(s)$ son los valores propios de $\mathbf{A_m}$ y su ganancia estática es $M(0)=1$.
+Las funciones de transferencia $\mathbf{H(s)}=\mathbf{C_m}(s\mathbf{I}-\mathbf{A_m})^{-1}=[H_1(s)\ \cdots\ H_6(s)]$, que relacionan cada componente de la incertidumbre estimada $\hat{\sigma}$ con la salida $y$, comparten el denominador $D(s)$:
+\begin{align}\label{eq:H_s_dp}
+    H_1(s) &= \frac{3.1623s^{5}+0.1581s^{4}-217.154s^{3}-10.3406s^{2}+2028.84s+84.5348}{D(s)}\\
+    H_2(s) &= \frac{7.8470s^{5}+1.1107s^{4}-568.205s^{3}-342.609s^{2}+4873.93s+2028.84}{D(s)}\\
+    H_3(s) &= \frac{-352.258s^{5}-3229.02s^{4}-2087.61s^{3}+16201.7s^{2}+860.991s}{D(s)}\\
+    H_4(s) &= \frac{-24.6185s^{5}-353.489s^{4}-1538.47s^{3}-2007.11s^{2}+407.159s+202.884}{D(s)}\\
+    H_5(s) &= \frac{411.146s^{5}+2733.55s^{4}-8893.84s^{3}-45464.2s^{2}-1787.38s}{D(s)}\\
+    H_6(s) &= \frac{70.6570s^{5}+414.678s^{4}-2118.46s^{3}-9124.89s^{2}-132.532s+101.442}{D(s)}
+\end{align}

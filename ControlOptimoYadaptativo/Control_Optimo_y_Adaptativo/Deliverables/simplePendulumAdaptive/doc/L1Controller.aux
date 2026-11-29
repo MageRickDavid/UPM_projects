@@ -1,0 +1,98 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyperFirstAtBeginDocument{\AtBeginDocument}
+\HyperFirstAtBeginDocument{\ifx\hyper@anchor\@undefined
+\global\let\oldcontentsline\contentsline
+\gdef\contentsline#1#2#3#4{\oldcontentsline{#1}{#2}{#3}}
+\global\let\oldnewlabel\newlabel
+\gdef\newlabel#1#2{\newlabelxx{#1}#2}
+\gdef\newlabelxx#1#2#3#4#5#6{\oldnewlabel{#1}{{#2}{#3}}}
+\AtEndDocument{\ifx\hyper@anchor\@undefined
+\let\contentsline\oldcontentsline
+\let\newlabel\oldnewlabel
+\fi}
+\fi}
+\global\let\hyper@last\relax 
+\gdef\HyperFirstAtBeginDocument#1{#1}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Why the LQR alone is not enough}{2}{section.1}\protected@file@percent }
+\newlabel{eq:lin}{{1}{2}{Why the LQR alone is not enough}{equation.1.1}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces The fixed LQR loses stability as the pendulum gets longer.}}{2}{table.1}\protected@file@percent }
+\newlabel{tab:eig}{{1}{2}{The fixed LQR loses stability as the pendulum gets longer}{table.1}{}}
+\newlabel{sec:why}{{1}{2}{Why the uncertainty is \emph {unmatched}}{section*.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Why the uncertainty is \emph  {unmatched}.}{2}{section*.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}$\mathcal  L_1$ formulation (course notation)}{2}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Notation.}{2}{section*.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.1}Reference model}{2}{subsection.2.1}\protected@file@percent }
+\newlabel{eq:plantL1}{{4}{3}{Reference model}{equation.2.4}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.2}Choice of the output: $c_m=K^{\top }$}{3}{subsection.2.2}\protected@file@percent }
+\newlabel{sec:cm}{{2.2}{3}{Choice of the output: $c_m=K\T $}{subsection.2.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{What $c_m$ does.}{3}{section*.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{$M(s)$ for $c_m=K^{\top }$.}{3}{section*.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Comparison with other candidates.}{4}{section*.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Output candidates. $\dot  x$ and $[1,1,1,1]$ have a zero in the right half-plane (they fail C2). $\dot  \theta $ and $\theta +\dot  \theta $ have zeros at the origin, so the inverse contains integrators (marginal stability). $\boldsymbol  {b}_m^{\top }P$ passes C1 and C2 but fails C3 for $l\ge 3.5$\,m. Only $K\boldsymbol  {x}$ passes all three.}}{4}{table.2}\protected@file@percent }
+\newlabel{tab:cm}{{2}{4}{Output candidates. $\dot x$ and $[1,1,1,1]$ have a zero in the right half-plane (they fail C2). $\dot \theta $ and $\theta +\dot \theta $ have zeros at the origin, so the inverse contains integrators (marginal stability). $\vect b_m\T P$ passes C1 and C2 but fails C3 for $l\ge 3.5$\,m. Only $K\vect x$ passes all three}{table.2}{}}
+\@writefile{toc}{\contentsline {paragraph}{Interpretation.}{4}{section*.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.3}State predictor and error dynamics}{4}{subsection.2.3}\protected@file@percent }
+\newlabel{eq:err}{{7}{4}{State predictor and error dynamics}{equation.2.7}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.4}Adaptation law: worked example}{4}{subsection.2.4}\protected@file@percent }
+\newlabel{sec:adapt}{{2.4}{4}{Adaptation law: worked example}{subsection.2.4}{}}
+\newlabel{eq:law}{{8}{4}{Adaptation law: worked example}{equation.2.8}{}}
+\newlabel{eq:muphi}{{9}{4}{Adaptation law: worked example}{equation.2.9}{}}
+\newlabel{eq:Lambda}{{10}{4}{Adaptation law: worked example}{equation.2.10}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 0: inputs.}{5}{section*.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 1: $P$ from the Lyapunov equation.}{5}{section*.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 2: $\sqrt  P$.}{5}{section*.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 3: $D$.}{5}{section*.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 4: $\Lambda $.}{5}{section*.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 5: $\bar  A=\Lambda A_m\Lambda ^{-1}$ and $e^{\bar  AT}$.}{6}{section*.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 6: solving the integral $\Phi (T)$.}{6}{section*.14}\protected@file@percent }
+\newlabel{eq:phiclosed}{{11}{6}{Step 6: solving the integral $\Phi (T)$}{equation.2.11}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 7: computing $\mu (iT)$ (online).}{6}{section*.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 8: computing $\hat  {\boldsymbol  {\sigma }}(iT)$ (online).}{7}{section*.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 9: what the law does.}{7}{section*.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Implementation in the package.}{7}{section*.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {2.5}Control law: worked example}{8}{subsection.2.5}\protected@file@percent }
+\newlabel{sec:ctrl}{{2.5}{8}{Control law: worked example}{subsection.2.5}{}}
+\newlabel{eq:ctrl}{{13}{8}{Control law: worked example}{equation.2.13}{}}
+\newlabel{eq:split}{{14}{8}{Control law: worked example}{equation.2.14}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 0: inputs.}{8}{section*.19}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 1: computing $c_m^{\top }(s\mathbb  I-A_m)^{-1}$ and $M(s)$.}{8}{section*.20}\protected@file@percent }
+\newlabel{eq:Nk}{{15}{8}{Step 1: computing $c_m\T (s\mathbb I-A_m)^{-1}$ and $M(s)$}{equation.2.15}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 2: $\hat  \sigma _m$ as four transfer functions.}{10}{section*.21}\protected@file@percent }
+\newlabel{eq:sigmtf}{{16}{10}{Step 2: $\sigm $ as four transfer functions}{equation.2.16}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 3: the four transfer functions and the check of $c_m=K^{\top }$.}{10}{section*.22}\protected@file@percent }
+\newlabel{eq:sigmtf4}{{17}{10}{Step 3: the four transfer functions and the check of $c_m=K\T $}{equation.2.17}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 4: check with a matched uncertainty.}{11}{section*.23}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 5: numerical example for $\hat  \sigma _m$.}{11}{section*.24}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 6: the low-pass filter $C(s)$.}{11}{section*.25}\protected@file@percent }
+\newlabel{eq:filter}{{18}{11}{Step 6: the low-pass filter $C(s)$}{equation.2.18}{}}
+\@writefile{toc}{\contentsline {paragraph}{Step 7: choosing $\omega _c$.}{11}{section*.26}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 8: properness of $C(s)/M(s)$.}{11}{section*.27}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Step 9: total force applied to the cart.}{12}{section*.28}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Implementation in the package.}{12}{section*.29}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Blocks created in the package}{12}{section.3}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Building blocks. The three MSL blocks need no new code.}}{12}{table.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Tuning parameters.}{12}{section*.30}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}How to connect the blocks}{13}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Block diagram}{13}{subsection.4.1}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Connection of the blocks (instance names as used in Listing\nobreakspace  {}\ref  {lst:connect}). The $\mathcal  L_1$ blocks are drawn in blue. The bold line is the bus of the four plant outputs \texttt  {x, dx, theta, dtheta}, which go to both \texttt  {lQRController} and \texttt  {outputMap}.}}{13}{figure.1}\protected@file@percent }
+\newlabel{fig:diagram}{{1}{13}{Connection of the blocks (instance names as used in Listing~\ref {lst:connect}). The $\mathcal L_1$ blocks are drawn in blue. The bold line is the bus of the four plant outputs \texttt {x, dx, theta, dtheta}, which go to both \texttt {lQRController} and \texttt {outputMap}}{figure.1}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Connection table}{14}{subsection.4.2}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces All connections. In \texttt  {simulation}, \texttt  {add1} (two inputs) is replaced by \texttt  {sumF} (\texttt  {Add3}).}}{14}{table.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}Modelica code}{14}{subsection.4.3}\protected@file@percent }
+\newlabel{lst:connect}{{1}{14}{\texttt {simulationL1.mo}: connection of the blocks}{lstlisting.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}\texttt  {simulationL1.mo}: connection of the blocks.}{14}{lstlisting.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Notes for OMEdit.}{15}{section*.31}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Simulation results}{15}{section.5}\protected@file@percent }
+\newlabel{sec:results}{{5}{15}{Simulation results}{section.5}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Length, angle and cart position. The red curve is the LQR alone, plotted until the pendulum falls. The blue curve is the LQR plus the $\mathcal  L_1$ augmentation.}}{16}{figure.2}\protected@file@percent }
+\newlabel{fig:states}{{2}{16}{Length, angle and cart position. The red curve is the LQR alone, plotted until the pendulum falls. The blue curve is the LQR plus the $\mathcal L_1$ augmentation}{figure.2}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Top: LQR force and $\mathcal  L_1$ force. Bottom (zoom on 20--24\,s): $-u$ follows the matched disturbance $d$ inside the bandwidth of $C(s)$.}}{17}{figure.3}\protected@file@percent }
+\newlabel{fig:control}{{3}{17}{Top: LQR force and $\mathcal L_1$ force. Bottom (zoom on 20--24\,s): $-u$ follows the matched disturbance $d$ inside the bandwidth of $C(s)$}{figure.3}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces Prediction error $\tilde  y=\hat  y-y$.}}{17}{figure.4}\protected@file@percent }
+\newlabel{fig:ytilde}{{4}{17}{Prediction error $\tilde y=\hat y-y$}{figure.4}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {5}{\ignorespaces Summary of the OpenModelica simulations (80\,s, $l: 2\to 4$\,m, same disturbance).}}{17}{table.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Conclusions.}{18}{section*.32}\protected@file@percent }
+\gdef \@abspage@last{18}

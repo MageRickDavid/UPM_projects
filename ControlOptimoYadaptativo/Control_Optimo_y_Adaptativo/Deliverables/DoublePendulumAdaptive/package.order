@@ -1,0 +1,9 @@
+penduloDobleInvertido
+LQRControllerDoublePendulum
+disturbance
+massTrajectory
+yReal
+statePredictor
+L1AdaptationLaw
+simulation
+simulationLQRDoublePendulum
