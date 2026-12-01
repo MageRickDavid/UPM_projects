@@ -1,10 +1,10 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.11.29)  30 NOV 2026 02:15
+This is pdfTeX, Version 3.141592653-2.6-1.40.22 (TeX Live 2022/dev/Debian) (preloaded format=pdflatex 2026.11.29)  1 DEC 2026 11:09
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
  %&-line parsing enabled.
-**/home/ricardo/Desktop/UPM_files/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
-(/home/ricardo/Desktop/UPM_files/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
+**/home/ricardo/Desktop/UPM_files/UPM_projects/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
+(/home/ricardo/Desktop/UPM_files/UPM_projects/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
 LaTeX2e <2021-11-15> patch level 1
 L3 programming layer <2022-01-21> (/usr/share/texlive/texmf-dist/tex/latex/base/article.cls
 Document Class: article 2021/10/04 v1.4n Standard LaTeX document class
@@ -765,7 +765,7 @@ LaTeX Info: Redefining \nameref on input line 85.
 
 Package caption Info: Begin \AtBeginDocument code.
 Package caption Info: End \AtBeginDocument code.
-<logo_uni.png, id=127, 367.3725pt x 185.19188pt>
+<logo_uni.png, id=131, 367.3725pt x 185.19188pt>
 File: logo_uni.png Graphic file (type png)
 <use logo_uni.png>
 Package pdftex.def Info: logo_uni.png  used on input line 89.
@@ -804,7 +804,7 @@ Package epstopdf Info: Source file: <Figures/Force_and_Noise.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/Force_and_Noise-eps-converted-to.pdf Figures/Force_and_Noise.eps>
 (epstopdf)             \includegraphics on input line 253.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/Force_and_Noise-eps-converted-to.pdf, id=204, 452.69125pt x 263.98625pt>
+<Figures/Force_and_Noise-eps-converted-to.pdf, id=209, 452.69125pt x 263.98625pt>
 File: Figures/Force_and_Noise-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/Force_and_Noise-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/Force_and_Noise-eps-converted-to.pdf  used on input line 253.
@@ -818,7 +818,7 @@ Package epstopdf Info: Source file: <Figures/Angular-Displacement.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/Angular-Displacement-eps-converted-to.pdf Figures/Angular-Displacement.eps>
 (epstopdf)             \includegraphics on input line 261.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/Angular-Displacement-eps-converted-to.pdf, id=207, 451.6875pt x 263.98625pt>
+<Figures/Angular-Displacement-eps-converted-to.pdf, id=212, 451.6875pt x 263.98625pt>
 File: Figures/Angular-Displacement-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/Angular-Displacement-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/Angular-Displacement-eps-converted-to.pdf  used on input line 261.
@@ -832,13 +832,13 @@ Package epstopdf Info: Source file: <Figures/Displacement.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/Displacement-eps-converted-to.pdf Figures/Displacement.eps>
 (epstopdf)             \includegraphics on input line 268.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/Displacement-eps-converted-to.pdf, id=208, 451.6875pt x 263.98625pt>
+<Figures/Displacement-eps-converted-to.pdf, id=213, 451.6875pt x 263.98625pt>
 File: Figures/Displacement-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/Displacement-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/Displacement-eps-converted-to.pdf  used on input line 268.
 (pdftex.def)             Requested size: 245.82962pt x 143.67831pt.
  [4 <./Figures/Force_and_Noise-eps-converted-to.pdf>]
-<Figures/ModelicaLibrary.png, id=233, 384.43625pt x 206.7725pt>
+<Figures/ModelicaLibrary.png, id=238, 384.43625pt x 206.7725pt>
 File: Figures/ModelicaLibrary.png Graphic file (type png)
 <use Figures/ModelicaLibrary.png>
 Package pdftex.def Info: Figures/ModelicaLibrary.png  used on input line 282.
@@ -853,7 +853,7 @@ Package epstopdf Info: Source file: <Figures/wc_filtro_C.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/wc_filtro_C-eps-converted-to.pdf Figures/wc_filtro_C.eps>
 (epstopdf)             \includegraphics on input line 73.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/wc_filtro_C-eps-converted-to.pdf, id=293, 381.425pt x 256.96pt>
+<Figures/wc_filtro_C-eps-converted-to.pdf, id=298, 381.425pt x 256.96pt>
 File: Figures/wc_filtro_C-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/wc_filtro_C-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/wc_filtro_C-eps-converted-to.pdf  used on input line 73.
@@ -868,7 +868,7 @@ Package epstopdf Info: Source file: <Figures/wc_barrido.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/wc_barrido-eps-converted-to.pdf Figures/wc_barrido.eps>
 (epstopdf)             \includegraphics on input line 88.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/wc_barrido-eps-converted-to.pdf, id=309, 381.425pt x 455.7025pt>
+<Figures/wc_barrido-eps-converted-to.pdf, id=314, 381.425pt x 455.7025pt>
 File: Figures/wc_barrido-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/wc_barrido-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/wc_barrido-eps-converted-to.pdf  used on input line 88.
@@ -889,7 +889,7 @@ Package epstopdf Info: Source file: <Figures/forces.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/forces-eps-converted-to.pdf Figures/forces.eps>
 (epstopdf)             \includegraphics on input line 140.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/forces-eps-converted-to.pdf, id=349, 453.695pt x 265.99374pt>
+<Figures/forces-eps-converted-to.pdf, id=354, 453.695pt x 265.99374pt>
 File: Figures/forces-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/forces-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/forces-eps-converted-to.pdf  used on input line 140.
@@ -903,13 +903,13 @@ Package epstopdf Info: Source file: <Figures/x_theta.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures/x_theta-eps-converted-to.pdf Figures/x_theta.eps>
 (epstopdf)             \includegraphics on input line 147.
 Package epstopdf Info: Output file is already uptodate.
-<Figures/x_theta-eps-converted-to.pdf, id=351, 453.695pt x 367.3725pt>
+<Figures/x_theta-eps-converted-to.pdf, id=356, 453.695pt x 367.3725pt>
 File: Figures/x_theta-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures/x_theta-eps-converted-to.pdf>
 Package pdftex.def Info: Figures/x_theta-eps-converted-to.pdf  used on input line 147.
 (pdftex.def)             Requested size: 332.89412pt x 269.55867pt.
  [12 <./Figures/forces-eps-converted-to.pdf> <./Figures/x_theta-eps-converted-to.pdf>]
-<Figures/simpleAdaptiveLibrary.png, id=397, 437.635pt x 297.11pt>
+<Figures/simpleAdaptiveLibrary.png, id=402, 437.635pt x 297.11pt>
 File: Figures/simpleAdaptiveLibrary.png Graphic file (type png)
 <use Figures/simpleAdaptiveLibrary.png>
 Package pdftex.def Info: Figures/simpleAdaptiveLibrary.png  used on input line 158.
@@ -929,7 +929,7 @@ Package epstopdf Info: Source file: <Figures2/Force_and_Noise.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures2/Force_and_Noise-eps-converted-to.pdf Figures2/Force_and_Noise.eps>
 (epstopdf)             \includegraphics on input line 314.
 Package epstopdf Info: Output file is already uptodate.
-<Figures2/Force_and_Noise-eps-converted-to.pdf, id=439, 452.69125pt x 263.98625pt>
+<Figures2/Force_and_Noise-eps-converted-to.pdf, id=445, 452.69125pt x 263.98625pt>
 File: Figures2/Force_and_Noise-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures2/Force_and_Noise-eps-converted-to.pdf>
 Package pdftex.def Info: Figures2/Force_and_Noise-eps-converted-to.pdf  used on input line 314.
@@ -943,7 +943,7 @@ Package epstopdf Info: Source file: <Figures2/Angular-Displacement.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures2/Angular-Displacement-eps-converted-to.pdf Figures2/Angular-Displacement.eps>
 (epstopdf)             \includegraphics on input line 324.
 Package epstopdf Info: Output file is already uptodate.
-<Figures2/Angular-Displacement-eps-converted-to.pdf, id=441, 452.69125pt x 263.98625pt>
+<Figures2/Angular-Displacement-eps-converted-to.pdf, id=447, 452.69125pt x 263.98625pt>
 File: Figures2/Angular-Displacement-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures2/Angular-Displacement-eps-converted-to.pdf>
 Package pdftex.def Info: Figures2/Angular-Displacement-eps-converted-to.pdf  used on input line 324.
@@ -957,7 +957,7 @@ Package epstopdf Info: Source file: <Figures2/Angular-Displacement2.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures2/Angular-Displacement2-eps-converted-to.pdf Figures2/Angular-Displacement2.eps>
 (epstopdf)             \includegraphics on input line 331.
 Package epstopdf Info: Output file is already uptodate.
-<Figures2/Angular-Displacement2-eps-converted-to.pdf, id=442, 452.69125pt x 263.98625pt>
+<Figures2/Angular-Displacement2-eps-converted-to.pdf, id=448, 452.69125pt x 263.98625pt>
 File: Figures2/Angular-Displacement2-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures2/Angular-Displacement2-eps-converted-to.pdf>
 Package pdftex.def Info: Figures2/Angular-Displacement2-eps-converted-to.pdf  used on input line 331.
@@ -971,7 +971,7 @@ Package epstopdf Info: Source file: <Figures2/Displacement.eps>
 (epstopdf)             Command: <repstopdf --outfile=Figures2/Displacement-eps-converted-to.pdf Figures2/Displacement.eps>
 (epstopdf)             \includegraphics on input line 337.
 Package epstopdf Info: Output file is already uptodate.
-<Figures2/Displacement-eps-converted-to.pdf, id=443, 451.6875pt x 263.98625pt>
+<Figures2/Displacement-eps-converted-to.pdf, id=449, 451.6875pt x 263.98625pt>
 File: Figures2/Displacement-eps-converted-to.pdf Graphic file (type pdf)
 <use Figures2/Displacement-eps-converted-to.pdf>
 Package pdftex.def Info: Figures2/Displacement-eps-converted-to.pdf  used on input line 337.
@@ -990,7 +990,7 @@ Underfull \hbox (badness 10000) in paragraph at lines 318--345
 LaTeX Warning: `!h' float specifier changed to `!ht'.
 
 [17 <./Figures2/Force_and_Noise-eps-converted-to.pdf>]
-<Figures/files-double-pendulum-lqr.png, id=466, 479.7925pt x 163.61125pt>
+<Figures/files-double-pendulum-lqr.png, id=471, 479.7925pt x 163.61125pt>
 File: Figures/files-double-pendulum-lqr.png Graphic file (type png)
 <use Figures/files-double-pendulum-lqr.png>
 Package pdftex.def Info: Figures/files-double-pendulum-lqr.png  used on input line 351.
@@ -1010,7 +1010,7 @@ Package epstopdf Info: Source file: <AdaptiveController/DoublePendulumAdaptive/w
 (epstopdf)             Command: <repstopdf --outfile=AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf AdaptiveController/DoublePendulumAdaptive/wc_filtro_C.eps>
 (epstopdf)             \includegraphics on input line 11.
 Package epstopdf Info: Output file is already uptodate.
-<AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf, id=544, 453.695pt x 265.99374pt>
+<AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf, id=549, 453.695pt x 265.99374pt>
 File: AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf Graphic file (type pdf)
 <use AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf>
 Package pdftex.def Info: AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf  used on input line 11.
@@ -1024,7 +1024,7 @@ Package epstopdf Info: Source file: <AdaptiveController/DoublePendulumAdaptive/w
 (epstopdf)             Command: <repstopdf --outfile=AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf AdaptiveController/DoublePendulumAdaptive/wc_barrido.eps>
 (epstopdf)             \includegraphics on input line 25.
 Package epstopdf Info: Output file is already uptodate.
-<AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf, id=547, 511.9125pt x 395.4775pt>
+<AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf, id=552, 511.9125pt x 395.4775pt>
 File: AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf Graphic file (type pdf)
 <use AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf>
 Package pdftex.def Info: AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf  used on input line 25.
@@ -1034,9 +1034,6 @@ Package pdftex.def Info: AdaptiveController/DoublePendulumAdaptive/wc_barrido-ep
 LaTeX Warning: `!h' float specifier changed to `!ht'.
 
 [21 <./AdaptiveController/DoublePendulumAdaptive/wc_filtro_C-eps-converted-to.pdf>] [22 <./AdaptiveController/DoublePendulumAdaptive/wc_barrido-eps-converted-to.pdf>]) (./AdaptiveController/DoublePendulumAdaptive/sections/05_ley_adaptacion.tex) (./AdaptiveController/DoublePendulumAdaptive/sections/06_resultados.tex
-
-LaTeX Warning: Reference `eq:K_dp' on page 23 undefined on input line 3.
-
 Package epstopdf Info: Source file: <AdaptiveController/DoublePendulumAdaptive/forces.eps>
 (epstopdf)                    date: 2026-11-28 20:50:04
 (epstopdf)                    size: 544624 bytes
@@ -1046,7 +1043,7 @@ Package epstopdf Info: Source file: <AdaptiveController/DoublePendulumAdaptive/f
 (epstopdf)             Command: <repstopdf --outfile=AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf AdaptiveController/DoublePendulumAdaptive/forces.eps>
 (epstopdf)             \includegraphics on input line 9.
 Package epstopdf Info: Output file is already uptodate.
-<AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf, id=619, 453.695pt x 265.99374pt>
+<AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf, id=625, 453.695pt x 265.99374pt>
 File: AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf Graphic file (type pdf)
 <use AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf>
 Package pdftex.def Info: AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf  used on input line 9.
@@ -1060,16 +1057,17 @@ Package epstopdf Info: Source file: <AdaptiveController/DoublePendulumAdaptive/x
 (epstopdf)             Command: <repstopdf --outfile=AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf AdaptiveController/DoublePendulumAdaptive/x_theta.eps>
 (epstopdf)             \includegraphics on input line 16.
 Package epstopdf Info: Output file is already uptodate.
-<AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf, id=620, 453.695pt x 496.85625pt>
+<AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf, id=626, 453.695pt x 496.85625pt>
 File: AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf Graphic file (type pdf)
 <use AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf>
 Package pdftex.def Info: AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf  used on input line 16.
 (pdftex.def)             Requested size: 384.11221pt x 420.65431pt.
 
+
 LaTeX Warning: `!h' float specifier changed to `!ht'.
 
 [23 <./AdaptiveController/DoublePendulumAdaptive/forces-eps-converted-to.pdf>]
-<Figures/double-pendulum-files-adaptive.png, id=643, 484.81125pt x 294.09875pt>
+<Figures/double-pendulum-files-adaptive.png, id=649, 484.81125pt x 294.09875pt>
 File: Figures/double-pendulum-files-adaptive.png Graphic file (type png)
 <use Figures/double-pendulum-files-adaptive.png>
 Package pdftex.def Info: Figures/double-pendulum-files-adaptive.png  used on input line 28.
@@ -1079,32 +1077,29 @@ Overfull \hbox (62.02483pt too wide) in paragraph at lines 24--32
 []\T1/cmr/m/n/12 Tener dis-po-ni-ble en la li-bre-ría los mo-de-los: \T1/cmtt/m/n/12 yReal\T1/cmr/m/n/12 , \T1/cmtt/m/n/12 statePredictor\T1/cmr/m/n/12 , \T1/cmtt/m/n/12 simulation\T1/cmr/m/n/12 , \T1/cmtt/m/n/12 penduloDobleInvertido\T1/cmr/m/n/12 ,
  []
 
-)) [24 <./AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf> <./Figures/double-pendulum-files-adaptive.png>] (./main.aux
+)) (./conclusions.tex) [24 <./AdaptiveController/DoublePendulumAdaptive/x_theta-eps-converted-to.pdf> <./Figures/double-pendulum-files-adaptive.png>] [25] (./main.aux
 LaTeX Info: Redefining \. on input line 25.
 LaTeX Info: Redefining \% on input line 25.
 )
 
-LaTeX Warning: There were undefined references.
-
-
 LaTeX Warning: There were multiply-defined labels.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 788A064FF3A71C387B2F93469001640B;5426.
+(rerunfilecheck)             Checksum: 62B97A8268905D65F9ACCA0C8D837641;5530.
  ) 
 Here is how much of TeX's memory you used:
- 37492 strings out of 478287
- 856724 string characters out of 5849288
- 1324771 words of memory out of 5000000
- 54885 multiletter control sequences out of 15000+600000
+ 37499 strings out of 478287
+ 856866 string characters out of 5849288
+ 1324772 words of memory out of 5000000
+ 54887 multiletter control sequences out of 15000+600000
  489717 words of font info for 77 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 100i,13n,104p,988b,2347s stack positions out of 5000i,500n,10000p,200000b,80000s
+ 100i,13n,104p,1001b,2347s stack positions out of 5000i,500n,10000p,200000b,80000s
 {/usr/share/texmf/fonts/enc/dvips/cm-super/cm-super-t1.enc}</usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmbx8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmex10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi6.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr12.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr6.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmr9.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy8.pfb></usr/share/texlive/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfbx1200.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfbx1440.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfbx1728.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfbx2488.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfcc1728.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfcc2074.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfrm1000.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfrm1095.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfrm1200.pfb></usr/share/texmf/fonts/type1/public/cm-super/sfti1200.pfb></usr/share/texmf/fonts/type1/public/cm-super/sftt1200.pfb>
-Output written on main.pdf (25 pages, 1101365 bytes).
+Output written on main.pdf (26 pages, 1102955 bytes).
 PDF statistics:
- 808 PDF objects out of 1000 (max. 8388607)
- 650 compressed objects within 7 object streams
- 143 named destinations out of 1000 (max. 500000)
- 353 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 820 PDF objects out of 1000 (max. 8388607)
+ 661 compressed objects within 7 object streams
+ 145 named destinations out of 1000 (max. 500000)
+ 361 words of extra memory for PDF output out of 10000 (max. 10000000)
 

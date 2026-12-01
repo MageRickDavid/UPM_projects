@@ -1,0 +1,10 @@
+\section{Conclusiones}
+En este trabajo se diseñó y evaluó un controlador óptimo \textbf{LQR} para dos sistemas subactuados:
+el péndulo simple y el péndulo doble invertidos sobre un carro. Los resultados pusieron de manifiesto
+la importancia de la elección de las matrices de ponderación $\mathbf{Q}$ y $\mathbf{R}$, ya que
+determinan el compromiso entre la rapidez de estabilización y el esfuerzo de control, y permiten
+obtener acciones de control alcanzables por un actuador convencional. Adicionalmente, se implementó en ambos casos un controlador adaptativo \textbf{L1}, que demostró
+ser una alternativa de diseño robusta frente a discrepancias entre el modelo nominal y la planta real,
+tales como variaciones en la longitud o en la masa del péndulo. De este modo, la combinación de un
+diseño óptimo nominal con una capa adaptativa permite mantener el desempeño del sistema aun cuando
+sus parámetros no se conocen con exactitud.

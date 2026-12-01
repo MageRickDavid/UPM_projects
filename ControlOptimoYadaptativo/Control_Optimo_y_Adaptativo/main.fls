@@ -1,9 +1,9 @@
-PWD /home/ricardo/Desktop/UPM_files/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo
+PWD /home/ricardo/Desktop/UPM_files/UPM_projects/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo
 INPUT /etc/texmf/web2c/texmf.cnf
 INPUT /usr/share/texmf/web2c/texmf.cnf
 INPUT /usr/share/texlive/texmf-dist/web2c/texmf.cnf
 INPUT /var/lib/texmf/web2c/pdftex/pdflatex.fmt
-INPUT /home/ricardo/Desktop/UPM_files/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
+INPUT /home/ricardo/Desktop/UPM_files/UPM_projects/ControlOptimoYadaptativo/Control_Optimo_y_Adaptativo/main.tex
 OUTPUT main.log
 INPUT /usr/share/texlive/texmf-dist/tex/latex/base/article.cls
 INPUT /usr/share/texlive/texmf-dist/tex/latex/base/article.cls
@@ -1450,6 +1450,10 @@ INPUT ./Figures/double-pendulum-files-adaptive.png
 INPUT Figures/double-pendulum-files-adaptive.png
 INPUT ./Figures/double-pendulum-files-adaptive.png
 INPUT ./Figures/double-pendulum-files-adaptive.png
+INPUT ./conclusions.tex
+INPUT conclusions.tex
+INPUT ./conclusions.tex
+INPUT conclusions.tex
 INPUT main.aux
 INPUT ./main.out
 INPUT ./main.out
